@@ -2,12 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Award,
+  Clock,
   Flame,
   History,
   Infinity as InfinityIcon,
+  Leaf,
+  Minus,
   Moon,
   Pause,
   Play,
+  Plus,
   RotateCcw,
   ShieldCheck,
   Smartphone,
@@ -16,9 +20,10 @@ import {
   Target,
   Timer,
   Trash2,
+  Undo2,
   Volume2,
   VolumeX,
-  Zap,
+  Zap
 } from 'lucide-react';
 import {
   ensureAudioContext,
@@ -27,38 +32,90 @@ import {
   playTempleBell,
   startKeepAliveAudio,
   stopKeepAliveAudio,
-  triggerHaptic,
+  triggerHaptic
 } from './utils/audio';
 
 const STORAGE_KEY = 'naam_jap_studio_v1';
 const RAPID_INTERVAL_MS = 100;
-const MALA_RADIUS = 112;
+const MALA_RADIUS = 114;
+const BEAD_RING_RADIUS = 128;
 const TIMER_RADIUS = 96;
 const MALA_CIRCUMFERENCE = 2 * Math.PI * MALA_RADIUS;
 const TIMER_CIRCUMFERENCE = 2 * Math.PI * TIMER_RADIUS;
 
 const QUICK_TIMERS = [
   { label: '0s Rapid', h: 0, m: 0, s: 0 },
+  { label: '0.5s', h: 0, m: 0, s: 0.5 },
   { label: '1s', h: 0, m: 0, s: 1 },
+  { label: '1.5s', h: 0, m: 0, s: 1.5 },
   { label: '2s', h: 0, m: 0, s: 2 },
+  { label: '2.5s', h: 0, m: 0, s: 2.5 },
+  { label: '3.5s', h: 0, m: 0, s: 3.5 },
   { label: '5s', h: 0, m: 0, s: 5 },
   { label: '10s', h: 0, m: 0, s: 10 },
   { label: '30s', h: 0, m: 0, s: 30 },
-  { label: '1m', h: 0, m: 1, s: 0 },
+  { label: '1m', h: 0, m: 1, s: 0 }
+];
+
+const MANTRA_PRESETS = [
+  'Radha Radha',
+  'Ram Ram',
+  'Om Namah Shivaya',
+  'Hare Krishna',
+  'Waheguru',
+  'Om Mani Padme Hum'
 ];
 
 const QUICK_GOALS = [
   { label: 'None', value: 0 },
   { label: '108 (1 Mala)', value: 108 },
   { label: '540 (5 Malas)', value: 540 },
-  { label: '1,008', value: 1008 },
+  { label: '1,008', value: 1008 }
 ];
 
 const THEMES = [
-  { id: 'saffron', label: 'Saffron', icon: Sun },
-  { id: 'midnight', label: 'Midnight', icon: Sparkles },
-  { id: 'amoled', label: 'AMOLED', icon: Moon },
+  { id: 'saffron', label: 'Saffron', icon: Sun, meta: '#FCF6EC' },
+  { id: 'midnight', label: 'Midnight', icon: Sparkles, meta: '#060916' },
+  { id: 'emerald', label: 'Emerald', icon: Leaf, meta: '#061412' },
+  { id: 'amoled', label: 'AMOLED', icon: Moon, meta: '#000000' }
 ];
+
+const TONES = [
+  { id: 'bead', label: 'Bead' },
+  { id: 'chime', label: 'Chime' },
+  { id: 'om', label: 'Om' }
+];
+
+const BEAD_COORDS = Array.from({ length: 108 }, (_, i) => {
+  const angle = (i / 108) * Math.PI * 2 - Math.PI / 2;
+  return {
+    x: 140 + BEAD_RING_RADIUS * Math.cos(angle),
+    y: 140 + BEAD_RING_RADIUS * Math.sin(angle)
+  };
+});
+
+function parseDecimal(val) {
+  if (val === '' || val === null || val === undefined) return 0;
+  const n = parseFloat(String(val).replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return n;
+}
+
+function cleanNumStr(n) {
+  const rounded = Math.round(parseDecimal(n) * 1000) / 1000;
+  return String(rounded);
+}
+
+function formatDurationCompact(totalSec) {
+  if (!Number.isFinite(totalSec) || totalSec <= 0) return '0s';
+  const s = Math.round(totalSec);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rem = s % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return rem > 0 ? `${m}m ${rem}s` : `${m}m`;
+  return `${Math.round(totalSec * 10) / 10}s`;
+}
 
 function getLocalDateString(date = new Date()) {
   const y = date.getFullYear();
@@ -80,11 +137,12 @@ function loadSavedState() {
     mode: 'auto',
     mantra: 'Radha Radha',
     soundEnabled: true,
+    soundTone: 'bead',
     vibrateEnabled: true,
     wakeLockEnabled: false,
     hours: 0,
     minutes: 0,
-    seconds: 5,
+    seconds: 1.5,
     goal: 0,
     stopOnGoal: true,
     todayDate: today,
@@ -92,15 +150,22 @@ function loadSavedState() {
     lifetimeJaps: 0,
     streak: 0,
     lastActiveDate: null,
+    history: []
   };
 
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
-    const merged = { ...defaults, ...parsed };
+    const merged = {
+      ...defaults,
+      ...parsed,
+      hours: parseDecimal(parsed.hours),
+      minutes: parseDecimal(parsed.minutes),
+      seconds: parseDecimal(parsed.seconds),
+      history: Array.isArray(parsed.history) ? parsed.history.slice(0, 20) : []
+    };
 
-    // Roll over date if needed
     if (merged.todayDate !== today) {
       const yesterday = getYesterdayDateString();
       if (merged.lastActiveDate !== yesterday && merged.lastActiveDate !== today) {
@@ -123,11 +188,15 @@ export default function App() {
   const [mode, setMode] = useState(initial.mode);
   const [mantra, setMantra] = useState(initial.mantra);
   const [soundEnabled, setSoundEnabled] = useState(initial.soundEnabled);
+  const [soundTone, setSoundTone] = useState(initial.soundTone || 'bead');
   const [vibrateEnabled, setVibrateEnabled] = useState(initial.vibrateEnabled);
   const [wakeLockEnabled, setWakeLockEnabled] = useState(initial.wakeLockEnabled);
-  const [hours, setHours] = useState(initial.hours);
-  const [minutes, setMinutes] = useState(initial.minutes);
-  const [seconds, setSeconds] = useState(initial.seconds);
+
+  // Decimal-friendly raw string inputs so typing "1." -> "1.5" works smoothly
+  const [hoursStr, setHoursStr] = useState(cleanNumStr(initial.hours));
+  const [minutesStr, setMinutesStr] = useState(cleanNumStr(initial.minutes));
+  const [secondsStr, setSecondsStr] = useState(cleanNumStr(initial.seconds));
+
   const [goal, setGoal] = useState(initial.goal);
   const [stopOnGoal, setStopOnGoal] = useState(initial.stopOnGoal);
 
@@ -136,14 +205,26 @@ export default function App() {
   const [lifetimeJaps, setLifetimeJaps] = useState(initial.lifetimeJaps);
   const [streak, setStreak] = useState(initial.streak);
   const [lastActiveDate, setLastActiveDate] = useState(initial.lastActiveDate);
+  const [history, setHistory] = useState(initial.history);
 
-  // Runtime Counter State
+  // Numeric parsed H/M/S (supports decimals!)
+  const hours = useMemo(() => parseDecimal(hoursStr), [hoursStr]);
+  const minutes = useMemo(() => parseDecimal(minutesStr), [minutesStr]);
+  const seconds = useMemo(() => parseDecimal(secondsStr), [secondsStr]);
+
+  const configuredMs = useMemo(
+    () => Math.max(0, Math.round((hours * 3600 + minutes * 60 + seconds) * 1000)),
+    [hours, minutes, seconds]
+  );
+
+  const isRapidMode = configuredMs === 0;
+  const effectiveIntervalMs = isRapidMode ? RAPID_INTERVAL_MS : Math.max(50, configuredMs);
+
+  // Runtime State
   const [sessionCount, setSessionCount] = useState(0);
+  const [sessionElapsedSec, setSessionElapsedSec] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
-  const [remainingMs, setRemainingMs] = useState(() => {
-    const ms = (initial.hours * 3600 + initial.minutes * 60 + initial.seconds) * 1000;
-    return ms === 0 ? RAPID_INTERVAL_MS : ms;
-  });
+  const [remainingMs, setRemainingMs] = useState(effectiveIntervalMs);
   const [pulseKey, setPulseKey] = useState(0);
   const [goalBanner, setGoalBanner] = useState('');
   const [wakeLockActive, setWakeLockActive] = useState(false);
@@ -152,25 +233,32 @@ export default function App() {
   // Refs for accurate Web Worker + Date.now() delta loop
   const workerRef = useRef(null);
   const cycleEndTimeRef = useRef(0);
-  const remainingMsRef = useRef(remainingMs);
+  const remainingMsRef = useRef(effectiveIntervalMs);
   const isRunningRef = useRef(false);
   const sessionCountRef = useRef(0);
   const goalReachedRef = useRef(false);
   const wakeLockRef = useRef(null);
+  const sessionStartMsRef = useRef(null);
 
   const configRef = useRef({
-    hours,
-    minutes,
-    seconds,
+    effectiveIntervalMs,
     goal,
     stopOnGoal,
     soundEnabled,
-    vibrateEnabled,
+    soundTone,
+    vibrateEnabled
   });
 
   useEffect(() => {
-    configRef.current = { hours, minutes, seconds, goal, stopOnGoal, soundEnabled, vibrateEnabled };
-  }, [hours, minutes, seconds, goal, stopOnGoal, soundEnabled, vibrateEnabled]);
+    configRef.current = {
+      effectiveIntervalMs,
+      goal,
+      stopOnGoal,
+      soundEnabled,
+      soundTone,
+      vibrateEnabled
+    };
+  }, [effectiveIntervalMs, goal, stopOnGoal, soundEnabled, soundTone, vibrateEnabled]);
 
   useEffect(() => {
     sessionCountRef.current = sessionCount;
@@ -180,9 +268,12 @@ export default function App() {
     isRunningRef.current = isRunning;
   }, [isRunning]);
 
-  // Apply theme attribute to <html>
+  // Apply theme & update mobile browser status bar color
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const t = THEMES.find((x) => x.id === theme);
+    if (meta && t) meta.setAttribute('content', t.meta);
   }, [theme]);
 
   // Persist to localStorage
@@ -195,6 +286,7 @@ export default function App() {
           mode,
           mantra,
           soundEnabled,
+          soundTone,
           vibrateEnabled,
           wakeLockEnabled,
           hours,
@@ -207,6 +299,7 @@ export default function App() {
           lifetimeJaps,
           streak,
           lastActiveDate,
+          history
         })
       );
     } catch {}
@@ -215,6 +308,7 @@ export default function App() {
     mode,
     mantra,
     soundEnabled,
+    soundTone,
     vibrateEnabled,
     wakeLockEnabled,
     hours,
@@ -227,17 +321,23 @@ export default function App() {
     lifetimeJaps,
     streak,
     lastActiveDate,
+    history
   ]);
 
-  const configuredMs = useMemo(() => {
-    const h = Math.max(0, Math.floor(Number(hours) || 0));
-    const m = Math.max(0, Math.floor(Number(minutes) || 0));
-    const s = Math.max(0, Math.floor(Number(seconds) || 0));
-    return (h * 3600 + m * 60 + s) * 1000;
-  }, [hours, minutes, seconds]);
-
-  const isRapidMode = configuredMs === 0;
-  const effectiveIntervalMs = isRapidMode ? RAPID_INTERVAL_MS : configuredMs;
+  // Track session elapsed time accurately across pause/resume
+  useEffect(() => {
+    if (!isRunning) {
+      sessionStartMsRef.current = null;
+      return;
+    }
+    sessionStartMsRef.current = Date.now() - sessionElapsedSec * 1000;
+    const id = setInterval(() => {
+      if (sessionStartMsRef.current) {
+        setSessionElapsedSec(Math.floor((Date.now() - sessionStartMsRef.current) / 1000));
+      }
+    }, 500);
+    return () => clearInterval(id);
+  }, [isRunning]);
 
   // Wake Lock management
   const requestWakeLock = useCallback(async () => {
@@ -266,11 +366,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (wakeLockEnabled) {
-      requestWakeLock();
-    } else {
-      releaseWakeLock();
-    }
+    if (wakeLockEnabled) requestWakeLock();
+    else releaseWakeLock();
   }, [wakeLockEnabled, requestWakeLock, releaseWakeLock]);
 
   const stopWorker = useCallback(() => {
@@ -296,8 +393,13 @@ export default function App() {
   const applyIncrements = useCallback(
     (count) => {
       if (count <= 0) return;
-
-      const { goal: g, stopOnGoal: stopAtG, soundEnabled: snd, vibrateEnabled: vib } = configRef.current;
+      const {
+        goal: g,
+        stopOnGoal: stopAtG,
+        soundEnabled: snd,
+        soundTone: tone,
+        vibrateEnabled: vib
+      } = configRef.current;
       const currentSession = sessionCountRef.current;
 
       let inc = count;
@@ -356,8 +458,8 @@ export default function App() {
         if (snd) playTempleBell();
         if (vib) triggerHaptic([70, 50, 110]);
       } else {
-        if (snd) playBeadClick();
-        if (vib) triggerHaptic(22);
+        if (snd) playBeadClick(tone);
+        if (vib) triggerHaptic(20);
       }
     },
     [pauseTimer]
@@ -366,9 +468,7 @@ export default function App() {
   const processTick = useCallback(() => {
     if (!isRunningRef.current) return;
     const now = Date.now();
-    const { hours: h, minutes: m, seconds: s } = configRef.current;
-    const cfgMs = (Math.max(0, h) * 3600 + Math.max(0, m) * 60 + Math.max(0, s)) * 1000;
-    const intervalMs = cfgMs === 0 ? RAPID_INTERVAL_MS : cfgMs;
+    const intervalMs = configRef.current.effectiveIntervalMs;
 
     if (now >= cycleEndTimeRef.current) {
       const overdue = now - cycleEndTimeRef.current;
@@ -395,13 +495,14 @@ export default function App() {
     ensureAudioContext();
     setKeepAliveActive(startKeepAliveAudio());
 
-    const intervalMs = effectiveIntervalMs;
+    const intervalMs = configRef.current.effectiveIntervalMs;
     let rem = remainingMsRef.current;
     if (rem <= 0 || rem > intervalMs) rem = intervalMs;
 
     remainingMsRef.current = rem;
     setRemainingMs(rem);
     cycleEndTimeRef.current = Date.now() + rem;
+    if (!sessionStartMsRef.current) sessionStartMsRef.current = Date.now();
     isRunningRef.current = true;
     setIsRunning(true);
 
@@ -410,17 +511,44 @@ export default function App() {
     w.onmessage = () => processTick();
     w.postMessage('start');
     workerRef.current = w;
-  }, [effectiveIntervalMs, goal, mode, processTick, stopOnGoal, stopWorker]);
+  }, [goal, mode, processTick, stopOnGoal, stopWorker]);
+
+  const handleUndoOne = useCallback(() => {
+    if (sessionCountRef.current <= 0) return;
+    sessionCountRef.current = Math.max(0, sessionCountRef.current - 1);
+    setSessionCount(sessionCountRef.current);
+    setTodayJaps((prev) => Math.max(0, prev - 1));
+    setLifetimeJaps((prev) => Math.max(0, prev - 1));
+    if (goal > 0 && sessionCountRef.current < goal) {
+      goalReachedRef.current = false;
+      setGoalBanner('');
+    }
+    if (vibrateEnabled) triggerHaptic(12);
+  }, [goal, vibrateEnabled]);
 
   const resetSession = useCallback(() => {
+    const countToLog = sessionCountRef.current;
     pauseTimer();
+    if (countToLog > 0) {
+      const entry = {
+        id: Date.now(),
+        mantra: mantra.trim() || 'Radha Radha',
+        count: countToLog,
+        malas: Math.floor(countToLog / 108),
+        intervalSec: isRapidMode ? 0.1 : Math.round(effectiveIntervalMs / 100) / 10,
+        at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setHistory((prev) => [entry, ...prev].slice(0, 20));
+    }
     sessionCountRef.current = 0;
     goalReachedRef.current = false;
+    sessionStartMsRef.current = null;
+    setSessionElapsedSec(0);
     setSessionCount(0);
     setGoalBanner('');
     remainingMsRef.current = effectiveIntervalMs;
     setRemainingMs(effectiveIntervalMs);
-  }, [effectiveIntervalMs, pauseTimer]);
+  }, [effectiveIntervalMs, isRapidMode, mantra, pauseTimer]);
 
   // Re-sync visibility & cleanup on unmount
   useEffect(() => {
@@ -438,17 +566,13 @@ export default function App() {
     };
   }, [processTick, requestWakeLock, stopWorker, wakeLockEnabled]);
 
-  // Update remainingMs when H/M/S inputs change
-  const updateTimerValues = (nextH, nextM, nextS) => {
-    const h = Math.max(0, Math.floor(Number(nextH) || 0));
-    const m = Math.max(0, Math.floor(Number(nextM) || 0));
-    const s = Math.max(0, Math.floor(Number(nextS) || 0));
-    setHours(h);
-    setMinutes(m);
-    setSeconds(s);
-
-    const nextMs = (h * 3600 + m * 60 + s) * 1000;
-    const eff = nextMs === 0 ? RAPID_INTERVAL_MS : nextMs;
+  // Apply decimal H/M/S updates cleanly (supports strings like "1.", "1.5", "0.25")
+  const syncTimerMs = (hStr, mStr, sStr) => {
+    const totalMs = Math.max(
+      0,
+      Math.round((parseDecimal(hStr) * 3600 + parseDecimal(mStr) * 60 + parseDecimal(sStr)) * 1000)
+    );
+    const eff = totalMs === 0 ? RAPID_INTERVAL_MS : Math.max(50, totalMs);
     remainingMsRef.current = eff;
     setRemainingMs(eff);
     if (isRunningRef.current) {
@@ -456,28 +580,48 @@ export default function App() {
     }
   };
 
-  // Manual Tap + Spacebar
+  const applyQuickTimer = (h, m, s) => {
+    const hs = cleanNumStr(h);
+    const ms = cleanNumStr(m);
+    const ss = cleanNumStr(s);
+    setHoursStr(hs);
+    setMinutesStr(ms);
+    setSecondsStr(ss);
+    syncTimerMs(hs, ms, ss);
+  };
+
+  const nudgeSeconds = (delta) => {
+    const next = Math.max(0, Math.round((seconds + delta) * 100) / 100);
+    const ss = cleanNumStr(next);
+    setSecondsStr(ss);
+    syncTimerMs(hoursStr, minutesStr, ss);
+  };
+
+  // Manual Tap + Spacebar + Undo hotkey
   const handleManualTap = useCallback(() => {
     if (mode !== 'manual') return;
     ensureAudioContext();
+    if (!sessionStartMsRef.current) sessionStartMsRef.current = Date.now();
     applyIncrements(1);
   }, [applyIncrements, mode]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.code !== 'Space') return;
       const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
-      if (mode === 'manual') {
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code === 'Space' && mode === 'manual' && tag !== 'BUTTON') {
         e.preventDefault();
         handleManualTap();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        handleUndoOne();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleManualTap, mode]);
+  }, [handleManualTap, handleUndoOne, mode]);
 
-  // Derived Mala & Countdown Display
+  // Derived Mala & Precision Decimal Countdown Display
   const completedMalas = Math.floor(sessionCount / 108);
   const currentBead = sessionCount > 0 && sessionCount % 108 === 0 ? 108 : sessionCount % 108;
   const malaOffset = MALA_CIRCUMFERENCE * (1 - currentBead / 108);
@@ -489,66 +633,91 @@ export default function App() {
 
   const formattedCountdown = useMemo(() => {
     if (isRapidMode) return 'RAPID 0.1s';
-    const totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
-    const h = Math.floor(totalSec / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    const s = totalSec % 60;
+    const secFloat = Math.max(0, remainingMs / 1000);
+    if (secFloat < 60) {
+      return `${secFloat.toFixed(1)}s`;
+    }
+    const h = Math.floor(secFloat / 3600);
+    const m = Math.floor((secFloat % 3600) / 60);
+    const s = secFloat % 60;
     const mm = String(m).padStart(2, '0');
-    const ss = String(s).padStart(2, '0');
+    const ss = s.toFixed(s < 10 ? 1 : 0).padStart(s < 10 ? 4 : 2, '0');
     return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
   }, [isRapidMode, remainingMs]);
 
+  const japsPerMin = useMemo(() => {
+    const intervalSec = effectiveIntervalMs / 1000;
+    return intervalSec > 0 ? 60 / intervalSec : 0;
+  }, [effectiveIntervalMs]);
+
+  const estOneMala = formatDurationCompact((effectiveIntervalMs / 1000) * 108);
+  const estGoalLeft =
+    goal > sessionCount ? formatDurationCompact((effectiveIntervalMs / 1000) * (goal - sessionCount)) : null;
+
+  const formattedIntervalLabel = useMemo(() => {
+    if (isRapidMode) return '0.1s Rapid';
+    const totalSec = configuredMs / 1000;
+    if (totalSec < 60) return `${cleanNumStr(totalSec)}s / jap`;
+    return `${formatDurationCompact(totalSec)} / jap`;
+  }, [configuredMs, isRapidMode]);
+
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
-      {/* Ambient Aura */}
+    <div className="relative min-h-[100dvh] overflow-x-hidden">
+      {/* Sacred Ambient Aura */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
-          background: `radial-gradient(circle at 18% 12%, var(--aura-1), transparent 48%), radial-gradient(circle at 82% 85%, var(--aura-2), transparent 48%)`,
+          background: `radial-gradient(circle at 18% 10%, var(--aura-1), transparent 46%), radial-gradient(circle at 82% 88%, var(--aura-2), transparent 46%)`
         }}
       />
 
-      <div className="mx-auto flex max-w-6xl flex-col gap-3.5 px-3 py-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:gap-5 sm:px-6 sm:py-6">
-        {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-          <div className="flex items-center gap-2.5 sm:gap-3">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-3 py-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] sm:gap-5 sm:px-6 sm:py-6">
+        {/* Top Sacred Header */}
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
             <div
-              className="font-display flex h-9 w-9 items-center justify-center rounded-xl border text-xl font-bold shadow-sm sm:h-11 sm:w-11 sm:rounded-2xl sm:text-2xl"
+              className="font-display animate-float-slow flex h-10 w-10 items-center justify-center rounded-2xl border text-2xl font-bold shadow-md sm:h-12 sm:w-12 sm:text-3xl"
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 borderColor: 'var(--border-glow)',
                 color: 'var(--accent)',
+                boxShadow: '0 0 24px -8px var(--glow)'
               }}
             >
               ॐ
             </div>
             <div>
-              <h1 className="font-display text-xl font-bold leading-none tracking-wide sm:text-2xl">
+              <h1 className="font-display text-2xl font-bold leading-none tracking-wide sm:text-3xl">
                 Naam Jap Studio
               </h1>
-              <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium sm:mt-1 sm:gap-1.5 sm:text-xs" style={{ color: 'var(--text-secondary)' }}>
-                <ShieldCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5" style={{ color: 'var(--accent)' }} />
-                <span className="hidden xs:inline sm:inline">Background Worker + Keep-Alive</span>
-                <span className="xs:hidden sm:hidden">Background Ready</span>
+              <p
+                className="mt-1 flex items-center gap-1.5 text-[11px] font-medium sm:text-xs"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                <span>Decimal Precision · 108-Bead Mala · Background Sync</span>
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Hardware & Audio Toggles */}
+            {/* Sound Toggle */}
             <button
               type="button"
               onClick={() => {
                 const next = !soundEnabled;
                 setSoundEnabled(next);
-                if (next) ensureAudioContext();
+                if (next) {
+                  ensureAudioContext();
+                  playBeadClick(soundTone);
+                }
               }}
               className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition"
               style={{
                 backgroundColor: soundEnabled ? 'var(--accent-soft)' : 'var(--bg-card)',
                 borderColor: soundEnabled ? 'var(--border-glow)' : 'var(--border)',
-                color: soundEnabled ? 'var(--accent)' : 'var(--text-secondary)',
+                color: soundEnabled ? 'var(--accent)' : 'var(--text-secondary)'
               }}
               title="Toggle Sound"
             >
@@ -556,6 +725,7 @@ export default function App() {
               <span className="hidden sm:inline">Sound</span>
             </button>
 
+            {/* Haptic Toggle */}
             <button
               type="button"
               onClick={() => {
@@ -567,7 +737,7 @@ export default function App() {
               style={{
                 backgroundColor: vibrateEnabled ? 'var(--accent-soft)' : 'var(--bg-card)',
                 borderColor: vibrateEnabled ? 'var(--border-glow)' : 'var(--border)',
-                color: vibrateEnabled ? 'var(--accent)' : 'var(--text-secondary)',
+                color: vibrateEnabled ? 'var(--accent)' : 'var(--text-secondary)'
               }}
               title="Toggle Haptic Vibration"
             >
@@ -575,6 +745,7 @@ export default function App() {
               <span className="hidden sm:inline">Haptic</span>
             </button>
 
+            {/* Screen Awake Toggle */}
             <button
               type="button"
               onClick={() => setWakeLockEnabled((v) => !v)}
@@ -582,15 +753,15 @@ export default function App() {
               style={{
                 backgroundColor: wakeLockEnabled ? 'var(--accent-soft)' : 'var(--bg-card)',
                 borderColor: wakeLockEnabled ? 'var(--border-glow)' : 'var(--border)',
-                color: wakeLockEnabled ? 'var(--accent)' : 'var(--text-secondary)',
+                color: wakeLockEnabled ? 'var(--accent)' : 'var(--text-secondary)'
               }}
-              title="Keep Screen Awake (Wake Lock API)"
+              title="Keep Screen Awake"
             >
               <Zap className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{wakeLockActive ? 'Awake On' : 'Awake'}</span>
             </button>
 
-            {/* Theme Switcher */}
+            {/* 4 Sacred Theme Switcher */}
             <div
               className="flex items-center rounded-full border p-1"
               style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border)' }}
@@ -608,11 +779,12 @@ export default function App() {
                     className="flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition"
                     style={{
                       backgroundColor: active ? 'var(--bg-card)' : 'transparent',
-                      color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                      color: active ? 'var(--accent)' : 'var(--text-secondary)'
                     }}
+                    title={t.label}
                   >
                     <Icon className="h-3 w-3" />
-                    <span>{t.label}</span>
+                    <span className="hidden sm:inline">{t.label}</span>
                   </button>
                 );
               })}
@@ -620,23 +792,23 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Workspace Grid */}
+        {/* Main Workspace */}
         <main className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Left Sanctuary Card (7 cols) */}
-          <section className="flex flex-col gap-4 lg:col-span-7">
+          {/* Left Sanctuary (7 cols) */}
+          <section className="flex flex-col gap-3.5 lg:col-span-7">
             {/* Mode Switcher + Mantra Input */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div
-                className="flex rounded-xl border p-1"
+                className="flex rounded-2xl border p-1"
                 style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border)' }}
               >
                 <button
                   type="button"
                   onClick={() => setMode('auto')}
-                  className="cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+                  className="cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
                   style={{
                     backgroundColor: mode === 'auto' ? 'var(--bg-card)' : 'transparent',
-                    color: mode === 'auto' ? 'var(--accent)' : 'var(--text-secondary)',
+                    color: mode === 'auto' ? 'var(--accent)' : 'var(--text-secondary)'
                   }}
                 >
                   Auto-Timer
@@ -647,10 +819,10 @@ export default function App() {
                     pauseTimer();
                     setMode('manual');
                   }}
-                  className="cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+                  className="cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
                   style={{
                     backgroundColor: mode === 'manual' ? 'var(--bg-card)' : 'transparent',
-                    color: mode === 'manual' ? 'var(--accent)' : 'var(--text-secondary)',
+                    color: mode === 'manual' ? 'var(--accent)' : 'var(--text-secondary)'
                   }}
                 >
                   Manual Tap
@@ -663,35 +835,57 @@ export default function App() {
                 maxLength={60}
                 onChange={(e) => setMantra(e.target.value)}
                 placeholder="Enter Sacred Name or Mantra (e.g. Radha Radha)"
-                className="min-w-[180px] flex-1 rounded-xl border px-3.5 py-2.5 text-base font-medium outline-none transition sm:px-4 sm:text-sm"
+                className="min-w-[180px] flex-1 rounded-2xl border px-4 py-2.5 text-sm font-medium outline-none transition"
                 style={{
                   backgroundColor: 'var(--bg-card)',
                   borderColor: 'var(--border)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               />
             </div>
 
-            {/* Interactive Counter Sanctuary */}
+            {/* 1-Tap Sacred Mantra Presets */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {MANTRA_PRESETS.map((p) => {
+                const active = mantra.trim().toLowerCase() === p.toLowerCase();
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setMantra(p)}
+                    className="shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold transition"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                      borderColor: active ? 'var(--border-glow)' : 'var(--border)',
+                      color: active ? 'var(--accent)' : 'var(--text-secondary)'
+                    }}
+                  >
+                    {p}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Interactive Sacred Counter Sanctuary */}
             <div
               onClick={(e) => {
                 if (e.target.closest('button')) return;
                 handleManualTap();
               }}
-              className={`relative flex flex-col items-center gap-3.5 rounded-3xl border p-4 backdrop-blur-xl transition sm:gap-5 sm:p-8 ${
-                mode === 'manual' ? 'cursor-pointer select-none active:scale-[0.99]' : ''
+              className={`relative flex flex-col items-center gap-4 overflow-hidden rounded-[2rem] border p-5 backdrop-blur-xl transition sm:gap-5 sm:p-8 ${
+                mode === 'manual' ? 'cursor-pointer select-none active:scale-[0.992]' : ''
               }`}
               style={{
                 backgroundColor: 'var(--bg-card)',
                 borderColor: isRunning ? 'var(--border-glow)' : 'var(--border)',
-                boxShadow: isRunning ? '0 0 42px -12px var(--glow)' : 'none',
+                boxShadow: isRunning ? '0 0 54px -14px var(--glow)' : '0 16px 40px -24px rgba(0,0,0,0.45)'
               }}
             >
-              {/* Mantra Display & Live Telemetry Pill */}
+              {/* Mantra Header & Status Badges */}
               <div className="flex flex-col items-center gap-2 text-center">
                 <p
                   key={pulseKey}
-                  className={`font-display text-3xl font-bold tracking-wide sm:text-4xl ${
+                  className={`font-display text-4xl font-bold tracking-wide sm:text-5xl ${
                     pulseKey > 0 ? 'animate-mantra-pulse' : ''
                   }`}
                   style={{ color: 'var(--text-primary)' }}
@@ -705,20 +899,32 @@ export default function App() {
                     style={{
                       backgroundColor: isRunning ? 'var(--accent-soft)' : 'var(--bg-subtle)',
                       borderColor: isRunning ? 'var(--border-glow)' : 'var(--border)',
-                      color: isRunning ? 'var(--accent)' : 'var(--text-secondary)',
+                      color: isRunning ? 'var(--accent)' : 'var(--text-secondary)'
                     }}
                   >
                     <Activity className={`h-3 w-3 ${isRunning ? 'animate-pulse' : ''}`} />
                     {mode === 'manual'
-                      ? 'Manual Tap Mode'
+                      ? 'Manual Tap'
                       : isRunning
-                        ? isRapidMode
-                          ? 'Rapid Engine Active'
-                          : 'Background Timer Active'
+                        ? formattedIntervalLabel
                         : sessionCount > 0
                           ? 'Paused'
                           : 'Ready'}
                   </span>
+
+                  {sessionElapsedSec > 0 && (
+                    <span
+                      className="font-mono-num inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                      style={{
+                        backgroundColor: 'var(--bg-subtle)',
+                        borderColor: 'var(--border)',
+                        color: 'var(--text-secondary)'
+                      }}
+                    >
+                      <Clock className="h-3 w-3" />
+                      {formatDurationCompact(sessionElapsedSec)}
+                    </span>
+                  )}
 
                   {isRunning && keepAliveActive && (
                     <span
@@ -726,79 +932,108 @@ export default function App() {
                       style={{
                         backgroundColor: 'var(--bg-subtle)',
                         borderColor: 'var(--border)',
-                        color: 'var(--text-secondary)',
+                        color: 'var(--text-secondary)'
                       }}
                     >
-                      Audio Keep-Alive
+                      Keep-Alive
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Dual Orbital SVG Ring */}
-              <div className="relative flex h-52 w-52 items-center justify-center sm:h-64 sm:w-64">
-                <svg className="h-full w-full -rotate-90" viewBox="0 0 260 260" aria-hidden="true">
+              {/* 108-Bead Orbital Mala Ring */}
+              <div className="relative flex h-64 w-64 items-center justify-center sm:h-72 sm:w-72">
+                {pulseKey > 0 && (
+                  <div
+                    key={`halo-${pulseKey}`}
+                    aria-hidden="true"
+                    className="animate-halo-ripple pointer-events-none absolute inset-4 rounded-full border-2"
+                    style={{ borderColor: 'var(--accent)' }}
+                  />
+                )}
+
+                <svg className="h-full w-full" viewBox="0 0 280 280" aria-hidden="true">
                   <defs>
                     <linearGradient id="malaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                       <stop offset="0%" stopColor="var(--accent)" />
                       <stop offset="100%" stopColor="var(--accent-2)" />
                     </linearGradient>
                   </defs>
-                  {/* 108-Bead Mala Track & Progress */}
-                  <circle
-                    cx="130"
-                    cy="130"
-                    r={MALA_RADIUS}
-                    fill="none"
-                    stroke="var(--ring-track)"
-                    strokeWidth="10"
-                  />
-                  <circle
-                    cx="130"
-                    cy="130"
-                    r={MALA_RADIUS}
-                    fill="none"
-                    stroke="url(#malaGrad)"
-                    strokeWidth="10"
-                    strokeLinecap="round"
-                    strokeDasharray={MALA_CIRCUMFERENCE}
-                    strokeDashoffset={malaOffset}
-                    style={{ transition: 'stroke-dashoffset 0.35s cubic-bezier(0.22, 1, 0.36, 1)' }}
-                  />
-                  {/* Inner Countdown Ring */}
-                  {mode === 'auto' && (
-                    <>
+
+                  {/* 108 Individual Sacred Beads */}
+                  {BEAD_COORDS.map((pt, idx) => {
+                    const lit = idx < currentBead;
+                    const isHead = idx + 1 === currentBead;
+                    return (
                       <circle
-                        cx="130"
-                        cy="130"
-                        r={TIMER_RADIUS}
-                        fill="none"
-                        stroke="var(--ring-track)"
-                        strokeWidth="4"
+                        key={idx}
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={isHead ? 3.8 : lit ? 2.3 : 1.5}
+                        fill={lit ? 'var(--accent)' : 'var(--bead-off)'}
+                        opacity={isHead ? 1 : lit ? 0.92 : 0.7}
                       />
-                      <circle
-                        cx="130"
-                        cy="130"
-                        r={TIMER_RADIUS}
-                        fill="none"
-                        stroke="var(--accent-2)"
-                        strokeWidth="4"
-                        strokeLinecap="round"
-                        strokeDasharray={TIMER_CIRCUMFERENCE}
-                        strokeDashoffset={timerOffset}
-                        style={{ transition: 'stroke-dashoffset 0.08s linear' }}
-                      />
-                    </>
-                  )}
+                    );
+                  })}
+
+                  {/* Main Mala Progress Arc */}
+                  <g transform="rotate(-90 140 140)">
+                    <circle
+                      cx="140"
+                      cy="140"
+                      r={MALA_RADIUS}
+                      fill="none"
+                      stroke="var(--ring-track)"
+                      strokeWidth="8"
+                    />
+                    <circle
+                      cx="140"
+                      cy="140"
+                      r={MALA_RADIUS}
+                      fill="none"
+                      stroke="url(#malaGrad)"
+                      strokeWidth="8"
+                      strokeLinecap="round"
+                      strokeDasharray={MALA_CIRCUMFERENCE}
+                      strokeDashoffset={malaOffset}
+                      style={{ transition: 'stroke-dashoffset 0.28s cubic-bezier(0.22, 1, 0.36, 1)' }}
+                    />
+
+                    {/* Inner Decimal Countdown Arc */}
+                    {mode === 'auto' && (
+                      <>
+                        <circle
+                          cx="140"
+                          cy="140"
+                          r={TIMER_RADIUS}
+                          fill="none"
+                          stroke="var(--ring-track)"
+                          strokeWidth="3.5"
+                        />
+                        <circle
+                          cx="140"
+                          cy="140"
+                          r={TIMER_RADIUS}
+                          fill="none"
+                          stroke="var(--accent-2)"
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                          strokeDasharray={TIMER_CIRCUMFERENCE}
+                          strokeDashoffset={timerOffset}
+                          style={{ transition: 'stroke-dashoffset 0.06s linear' }}
+                        />
+                      </>
+                    )}
+                  </g>
                 </svg>
 
                 {/* Center Readout */}
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="font-mono-num text-4xl font-bold tracking-tight sm:text-5xl">
+                  <span className="font-mono-num text-5xl font-bold tracking-tight sm:text-6xl">
                     {sessionCount.toLocaleString()}
                   </span>
                   <div
-                    className="mt-2 flex items-center gap-1.5 text-xs font-semibold"
+                    className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     <span>{currentBead} / 108</span>
@@ -809,10 +1044,10 @@ export default function App() {
                   </div>
                   {mode === 'auto' && (
                     <span
-                      className="font-mono-num mt-2 rounded-full px-3 py-0.5 text-xs font-semibold"
+                      className="font-mono-num mt-2.5 rounded-full px-3 py-0.5 text-xs font-bold"
                       style={{
                         backgroundColor: 'var(--accent-soft)',
-                        color: 'var(--accent)',
+                        color: 'var(--accent)'
                       }}
                     >
                       {formattedCountdown}
@@ -821,21 +1056,17 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Linear Countdown Bar */}
+              {/* Smooth Countdown Bar */}
               {mode === 'auto' && (
                 <div
-                  className="h-1.5 w-full max-w-xs overflow-hidden rounded-full"
+                  className="h-1.5 w-full max-w-sm overflow-hidden rounded-full"
                   style={{ backgroundColor: 'var(--ring-track)' }}
                 >
                   <div
                     className="h-full rounded-full transition-[width] duration-75"
                     style={{
-                      width: isRapidMode
-                        ? isRunning
-                          ? '100%'
-                          : '0%'
-                        : `${(1 - timerProgress) * 100}%`,
-                      background: 'linear-gradient(90deg, var(--accent), var(--accent-2))',
+                      width: isRapidMode ? (isRunning ? '100%' : '0%') : `${(1 - timerProgress) * 100}%`,
+                      background: 'linear-gradient(90deg, var(--accent), var(--accent-2))'
                     }}
                   />
                 </div>
@@ -850,33 +1081,40 @@ export default function App() {
                   >
                     Space
                   </kbd>{' '}
-                  to count +1
+                  for +1 ·{' '}
+                  <kbd
+                    className="rounded border px-1.5 py-0.5 font-mono text-[11px]"
+                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border)' }}
+                  >
+                    Ctrl+Z
+                  </kbd>{' '}
+                  to undo
                 </p>
               )}
 
               {goalBanner && (
                 <div
-                  className="rounded-xl border px-4 py-2 text-center text-xs font-semibold"
+                  className="rounded-2xl border px-4 py-2 text-center text-xs font-semibold"
                   style={{
                     backgroundColor: 'var(--accent-soft)',
                     borderColor: 'var(--border-glow)',
-                    color: 'var(--accent)',
+                    color: 'var(--accent)'
                   }}
                 >
                   {goalBanner}
                 </div>
               )}
 
-              {/* Primary Start / Pause / Reset */}
-              <div className="flex w-full max-w-xs gap-2.5 sm:gap-3">
+              {/* Primary Action Controls */}
+              <div className="flex w-full max-w-sm gap-2.5">
                 {mode === 'auto' && (
                   <button
                     type="button"
                     onClick={() => (isRunning ? pauseTimer() : startTimer())}
-                    className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:opacity-95 active:scale-[0.98]"
+                    className="flex min-h-[50px] flex-[1.4] cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:opacity-95 active:scale-[0.98]"
                     style={{
                       backgroundColor: 'var(--accent)',
-                      boxShadow: '0 8px 24px -6px var(--glow)',
+                      boxShadow: '0 10px 26px -6px var(--glow)'
                     }}
                   >
                     {isRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -892,12 +1130,28 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={resetSession}
-                  className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-5 py-3 text-sm font-bold transition hover:opacity-90 active:scale-[0.98]"
+                  disabled={sessionCount <= 0}
+                  onClick={handleUndoOne}
+                  className="flex min-h-[50px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-4 py-3 text-sm font-bold transition hover:opacity-90 active:scale-[0.98] disabled:opacity-35"
                   style={{
                     backgroundColor: 'var(--bg-subtle)',
                     borderColor: 'var(--border)',
-                    color: 'var(--text-primary)',
+                    color: 'var(--text-primary)'
+                  }}
+                  title="Undo last count (-1)"
+                >
+                  <Undo2 className="h-4 w-4" />
+                  <span>-1</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={resetSession}
+                  className="flex min-h-[50px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-bold transition hover:opacity-90 active:scale-[0.98]"
+                  style={{
+                    backgroundColor: 'var(--bg-subtle)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--text-primary)'
                   }}
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -907,69 +1161,126 @@ export default function App() {
             </div>
           </section>
 
-          {/* Right Configuration & Stats (5 cols) */}
+          {/* Right Controls & Telemetry (5 cols) */}
           <aside className="flex flex-col gap-4 lg:col-span-5">
-            {/* Custom Timer Card */}
+            {/* Precision Decimal Timer Card */}
             <section
               className={`rounded-3xl border p-5 backdrop-blur-xl transition ${
                 mode === 'manual' ? 'pointer-events-none opacity-50' : ''
               }`}
               style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
             >
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-sm font-bold">
                   <Timer className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                  Custom Jap Timer
+                  Precision Decimal Timer
                 </h2>
                 <span
-                  className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                  style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+                  className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
                 >
-                  {isRapidMode ? '0s Rapid (100ms)' : 'Unrestricted H:M:S'}
+                  {formattedIntervalLabel}
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2.5">
                 {[
-                  { label: 'Hours', val: hours, onChange: (v) => updateTimerValues(v, minutes, seconds) },
-                  { label: 'Minutes', val: minutes, onChange: (v) => updateTimerValues(hours, v, seconds) },
-                  { label: 'Seconds', val: seconds, onChange: (v) => updateTimerValues(hours, minutes, v) },
+                  {
+                    label: 'Hours',
+                    val: hoursStr,
+                    onChange: (v) => {
+                      setHoursStr(v);
+                      syncTimerMs(v, minutesStr, secondsStr);
+                    }
+                  },
+                  {
+                    label: 'Minutes',
+                    val: minutesStr,
+                    onChange: (v) => {
+                      setMinutesStr(v);
+                      syncTimerMs(hoursStr, v, secondsStr);
+                    }
+                  },
+                  {
+                    label: 'Seconds (e.g. 1.5)',
+                    val: secondsStr,
+                    onChange: (v) => {
+                      setSecondsStr(v);
+                      syncTimerMs(hoursStr, minutesStr, v);
+                    }
+                  }
                 ].map((field) => (
                   <div key={field.label} className="flex flex-col gap-1">
-                    <label className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                    <label
+                      className="truncate text-[10.5px] font-semibold"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
                       {field.label}
                     </label>
                     <input
                       type="number"
-                      inputMode="numeric"
+                      inputMode="decimal"
                       min="0"
-                      step="1"
+                      step="0.1"
                       value={field.val}
                       onChange={(e) => field.onChange(e.target.value)}
+                      onBlur={(e) => {
+                        const clean = cleanNumStr(e.target.value);
+                        field.onChange(clean);
+                      }}
                       className="font-mono-num w-full rounded-xl border py-2.5 text-center text-base font-bold outline-none transition"
                       style={{
                         backgroundColor: 'var(--bg-input)',
                         borderColor: 'var(--border)',
-                        color: 'var(--text-primary)',
+                        color: 'var(--text-primary)'
                       }}
                     />
                   </div>
                 ))}
               </div>
 
+              {/* Fine Decimal Stepper Controls (-0.5, -0.1, +0.1, +0.5) */}
+              <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                {[
+                  { label: '-0.5s', d: -0.5 },
+                  { label: '-0.1s', d: -0.1 },
+                  { label: '+0.1s', d: 0.1 },
+                  { label: '+0.5s', d: 0.5 }
+                ].map((btn) => (
+                  <button
+                    key={btn.label}
+                    type="button"
+                    onClick={() => nudgeSeconds(btn.d)}
+                    className="font-mono-num flex cursor-pointer items-center justify-center gap-0.5 rounded-xl border py-1.5 text-xs font-bold transition hover:opacity-90 active:scale-95"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text-primary)'
+                    }}
+                  >
+                    {btn.d < 0 ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                    <span>{Math.abs(btn.d)}s</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Quick Decimal Preset Chips */}
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {QUICK_TIMERS.map((chip) => {
-                  const active = chip.h === hours && chip.m === minutes && chip.s === seconds;
+                  const active =
+                    Math.abs(chip.h - hours) < 0.001 &&
+                    Math.abs(chip.m - minutes) < 0.001 &&
+                    Math.abs(chip.s - seconds) < 0.001;
                   return (
                     <button
                       key={chip.label}
                       type="button"
-                      onClick={() => updateTimerValues(chip.h, chip.m, chip.s)}
-                      className="cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition"
+                      onClick={() => applyQuickTimer(chip.h, chip.m, chip.s)}
+                      className="cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition"
                       style={{
                         backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
                         borderColor: active ? 'var(--border-glow)' : 'var(--border)',
-                        color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                        color: active ? 'var(--accent)' : 'var(--text-secondary)'
                       }}
                     >
                       {chip.label}
@@ -977,9 +1288,31 @@ export default function App() {
                   );
                 })}
               </div>
+
+              {/* Estimated Pace & Mala Duration */}
+              <div
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-[11px] font-medium"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text-secondary)'
+                }}
+              >
+                <span>
+                  Pace: <strong className="font-mono-num" style={{ color: 'var(--text-primary)' }}>{japsPerMin.toFixed(1)}/min</strong>
+                </span>
+                <span>
+                  1 Mala: <strong className="font-mono-num" style={{ color: 'var(--text-primary)' }}>{estOneMala}</strong>
+                </span>
+                {estGoalLeft && (
+                  <span>
+                    Goal ETA: <strong className="font-mono-num" style={{ color: 'var(--accent)' }}>{estGoalLeft}</strong>
+                  </span>
+                )}
+              </div>
             </section>
 
-            {/* Target Goal Card */}
+            {/* Target Goal + Chant Tone Card */}
             <section
               className="rounded-3xl border p-5 backdrop-blur-xl"
               style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
@@ -987,9 +1320,12 @@ export default function App() {
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-sm font-bold">
                   <Target className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                  Target Goal
+                  Target Goal &amp; Tone
                 </h2>
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                <label
+                  className="flex cursor-pointer items-center gap-2 text-xs font-semibold"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
                   <input
                     type="checkbox"
                     checked={stopOnGoal}
@@ -1013,15 +1349,15 @@ export default function App() {
                   goalReachedRef.current = val > 0 && sessionCount >= val;
                   if (!goalReachedRef.current) setGoalBanner('');
                 }}
-                className="font-mono-num w-full rounded-xl border px-3.5 py-2.5 text-base font-bold outline-none sm:text-sm"
+                className="font-mono-num w-full rounded-xl border px-3.5 py-2 text-sm font-bold outline-none"
                 style={{
                   backgroundColor: 'var(--bg-input)',
                   borderColor: 'var(--border)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               />
 
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {QUICK_GOALS.map((gChip) => {
                   const active = goal === gChip.value;
                   return (
@@ -1033,11 +1369,11 @@ export default function App() {
                         goalReachedRef.current = gChip.value > 0 && sessionCount >= gChip.value;
                         if (!goalReachedRef.current) setGoalBanner('');
                       }}
-                      className="cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition"
+                      className="cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition"
                       style={{
                         backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
                         borderColor: active ? 'var(--border-glow)' : 'var(--border)',
-                        color: active ? 'var(--accent)' : 'var(--text-secondary)',
+                        color: active ? 'var(--accent)' : 'var(--text-secondary)'
                       }}
                     >
                       {gChip.label}
@@ -1045,9 +1381,41 @@ export default function App() {
                   );
                 })}
               </div>
+
+              {/* Chant Sound Tone Selector */}
+              <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                  Bead Sound
+                </span>
+                <div className="flex gap-1">
+                  {TONES.map((t) => {
+                    const active = soundTone === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          setSoundTone(t.id);
+                          setSoundEnabled(true);
+                          ensureAudioContext();
+                          playBeadClick(t.id);
+                        }}
+                        className="cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition"
+                        style={{
+                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                          borderColor: active ? 'var(--border-glow)' : 'var(--border)',
+                          color: active ? 'var(--accent)' : 'var(--text-secondary)'
+                        }}
+                      >
+                        {t.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </section>
 
-            {/* Sadhana Persistent Stats */}
+            {/* Sadhana Stats & Session History */}
             <section
               className="rounded-3xl border p-5 backdrop-blur-xl"
               style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
@@ -1060,11 +1428,12 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (!window.confirm('Clear all saved Sadhana stats?')) return;
+                    if (!window.confirm('Clear all saved Sadhana stats & history?')) return;
                     setTodayJaps(0);
                     setLifetimeJaps(0);
                     setStreak(0);
                     setLastActiveDate(null);
+                    setHistory([]);
                   }}
                   className="flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition hover:opacity-80"
                   style={{ color: 'var(--text-muted)' }}
@@ -1079,7 +1448,7 @@ export default function App() {
                   { label: "Today's Japs", value: todayJaps.toLocaleString(), icon: Sparkles },
                   { label: 'Lifetime Japs', value: lifetimeJaps.toLocaleString(), icon: InfinityIcon },
                   { label: 'Total Malas', value: Math.floor(lifetimeJaps / 108).toLocaleString(), icon: Award },
-                  { label: 'Daily Streak', value: `${streak}d`, icon: Flame },
+                  { label: 'Daily Streak', value: `${streak}d`, icon: Flame }
                 ].map((stat) => {
                   const Icon = stat.icon;
                   return (
@@ -1099,6 +1468,28 @@ export default function App() {
                   );
                 })}
               </div>
+
+              {history.length > 0 && (
+                <div className="mt-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                  <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Recent Sessions
+                  </div>
+                  <div className="max-h-32 space-y-1.5 overflow-y-auto pr-1">
+                    {history.slice(0, 6).map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-[11px]"
+                        style={{ backgroundColor: 'var(--bg-subtle)' }}
+                      >
+                        <span className="truncate pr-2 font-medium">{item.mantra}</span>
+                        <span className="font-mono-num shrink-0" style={{ color: 'var(--text-secondary)' }}>
+                          {item.count.toLocaleString()} · {item.intervalSec}s · {item.at}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
           </aside>
         </main>

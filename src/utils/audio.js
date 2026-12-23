@@ -1,4 +1,4 @@
-// Web Audio synthesis for wooden bead click, 108-Mala temple bell, goal chime,
+// Web Audio synthesis for bead click, soft chime, 108-Mala temple bell, goal chime,
 // and silent keep-alive loop for mobile background execution.
 
 let audioCtx = null;
@@ -57,22 +57,51 @@ export function stopKeepAliveAudio() {
   }
 }
 
-export function playBeadClick() {
+export function playBeadClick(tone = 'bead') {
   const ctx = ensureAudioContext();
   if (!ctx) return;
-
   const now = ctx.currentTime;
+
+  if (tone === 'chime') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(528, now);
+    osc.frequency.exponentialRampToValueAtTime(396, now + 0.16);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.09, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.24);
+    return;
+  }
+
+  if (tone === 'om') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(136.1, now); // Om frequency
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+    return;
+  }
+
+  // Default wooden Rudraksha bead click
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-
   osc.type = 'triangle';
   osc.frequency.setValueAtTime(540, now);
   osc.frequency.exponentialRampToValueAtTime(195, now + 0.036);
-
   gain.gain.setValueAtTime(0.001, now);
   gain.gain.linearRampToValueAtTime(0.16, now + 0.004);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start(now);
@@ -86,8 +115,8 @@ export function playTempleBell() {
   const now = ctx.currentTime;
   const partials = [
     { freq: 432, amp: 0.22, decay: 2.0 },
-    { freq: 864, amp: 0.10, decay: 1.35 },
-    { freq: 1296, amp: 0.05, decay: 0.9 },
+    { freq: 864, amp: 0.1, decay: 1.35 },
+    { freq: 1296, amp: 0.05, decay: 0.9 }
   ];
 
   partials.forEach(({ freq, amp, decay }) => {
@@ -112,15 +141,15 @@ export function playGoalChime() {
   if (!ctx) return;
 
   const now = ctx.currentTime;
-  [528, 660, 792].forEach((freq, idx) => {
-    const start = now + idx * 0.14;
+  [528, 660, 792, 1056].forEach((freq, idx) => {
+    const start = now + idx * 0.13;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, start);
 
     gain.gain.setValueAtTime(0.001, start);
-    gain.gain.linearRampToValueAtTime(0.18, start + 0.015);
+    gain.gain.linearRampToValueAtTime(0.16, start + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.15);
 
     osc.connect(gain);
