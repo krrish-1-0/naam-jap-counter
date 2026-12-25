@@ -1,93 +1,126 @@
 @import "tailwindcss";
 
 :root {
-  --font-display: 'Cormorant Garamond', Georgia, serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-devanagari: 'Tiro Devanagari Sanskrit', 'Noto Serif Devanagari', Georgia, serif;
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
-/* 1. Saffron Dawn */
+/* 1. Saffron — Serene Parchment Light */
 [data-theme="saffron"] {
-  --bg-base: #FCF6EC;
-  --bg-card: rgba(255, 255, 255, 0.88);
-  --bg-subtle: rgba(242, 227, 204, 0.72);
-  --bg-input: #FFFFFF;
-  --border: rgba(146, 86, 32, 0.16);
-  --border-glow: rgba(217, 107, 39, 0.48);
-  --text-primary: #2B170A;
-  --text-secondary: #6E4C35;
-  --text-muted: #9C7A60;
-  --accent: #D96B27;
-  --accent-2: #C59B27;
-  --accent-soft: rgba(217, 107, 39, 0.12);
-  --glow: rgba(217, 107, 39, 0.36);
-  --ring-track: rgba(146, 86, 32, 0.14);
-  --bead-off: rgba(146, 86, 32, 0.22);
-  --aura-1: rgba(234, 136, 56, 0.22);
-  --aura-2: rgba(197, 155, 39, 0.18);
+  --bg-base: #f9f5ee;
+  --bg-card: #ffffff;
+  --bg-subtle: #f1ebe0;
+  --bg-input: #fcfaf6;
+  --bg-hover: #eae1d2;
+  --border: rgba(42, 36, 31, 0.10);
+  --border-strong: rgba(42, 36, 31, 0.18);
+  --border-active: rgba(184, 108, 20, 0.42);
+  --text-primary: #2a241f;
+  --text-secondary: #685b4f;
+  --text-muted: #8a7c6e;
+  --accent: #b86c14;
+  --accent-text: #99570c;
+  --accent-solid: #9e5a0e;
+  --accent-solid-hover: #874b09;
+  --accent-ink: #fffaf2;
+  --accent-2: #8c6d46;
+  --accent-soft: rgba(184, 108, 20, 0.09);
+  --ring-track: rgba(42, 36, 31, 0.09);
+  --ring-inner: rgba(42, 36, 31, 0.07);
+  --bead-off: rgba(42, 36, 31, 0.16);
+  --bead-guru-off: rgba(140, 109, 70, 0.48);
+  --surface-shadow: 0 1px 2px rgba(42, 36, 31, 0.04), 0 12px 32px -18px rgba(42, 36, 31, 0.08);
+  --ambient-1: rgba(217, 138, 43, 0.06);
+  --ambient-2: rgba(140, 109, 70, 0.05);
 }
 
-/* 2. Midnight Dhyana */
+/* 2. Midnight — Deep Sandalwood-Night (Default) */
 [data-theme="midnight"] {
-  --bg-base: #060916;
-  --bg-card: rgba(14, 21, 38, 0.80);
-  --bg-subtle: rgba(27, 38, 59, 0.72);
-  --bg-input: rgba(8, 13, 26, 0.92);
-  --border: rgba(148, 163, 184, 0.16);
-  --border-glow: rgba(245, 158, 11, 0.5);
-  --text-primary: #F8FAFC;
-  --text-secondary: #98A6BA;
-  --text-muted: #64748B;
-  --accent: #F59E0B;
-  --accent-2: #A78BFA;
-  --accent-soft: rgba(245, 158, 11, 0.14);
-  --glow: rgba(245, 158, 11, 0.38);
-  --ring-track: rgba(148, 163, 184, 0.14);
-  --bead-off: rgba(148, 163, 184, 0.24);
-  --aura-1: rgba(99, 102, 241, 0.22);
-  --aura-2: rgba(245, 158, 11, 0.17);
+  --bg-base: #15120f;
+  --bg-card: #1d1814;
+  --bg-subtle: #251f1a;
+  --bg-input: #14110e;
+  --bg-hover: #2d261f;
+  --border: rgba(255, 244, 224, 0.09);
+  --border-strong: rgba(255, 244, 224, 0.16);
+  --border-active: rgba(217, 138, 43, 0.42);
+  --text-primary: #f3ece2;
+  --text-secondary: #a89b8b;
+  --text-muted: #9a8d7e;
+  --accent: #d98a2b;
+  --accent-text: #e29d47;
+  --accent-solid: #d98a2b;
+  --accent-solid-hover: #c97d22;
+  --accent-ink: #18130e;
+  --accent-2: #a88e6d;
+  --accent-soft: rgba(217, 138, 43, 0.12);
+  --ring-track: rgba(255, 244, 224, 0.08);
+  --ring-inner: rgba(255, 244, 224, 0.06);
+  --bead-off: rgba(255, 244, 224, 0.16);
+  --bead-guru-off: rgba(217, 138, 43, 0.42);
+  --surface-shadow: 0 1px 0 rgba(255, 244, 224, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.55);
+  --ambient-1: rgba(217, 138, 43, 0.055);
+  --ambient-2: rgba(168, 142, 109, 0.035);
 }
 
-/* 3. Sacred Emerald */
+/* 3. Emerald — Calm Tulsi & Ashram Forest */
 [data-theme="emerald"] {
-  --bg-base: #061412;
-  --bg-card: rgba(11, 31, 27, 0.82);
-  --bg-subtle: rgba(20, 49, 43, 0.72);
-  --bg-input: rgba(6, 21, 18, 0.92);
-  --border: rgba(110, 231, 183, 0.14);
-  --border-glow: rgba(52, 211, 153, 0.48);
-  --text-primary: #F0FDF9;
-  --text-secondary: #94BDB2;
-  --text-muted: #5C8A7D;
-  --accent: #10B981;
-  --accent-2: #FBBF24;
-  --accent-soft: rgba(16, 185, 129, 0.15);
-  --glow: rgba(16, 185, 129, 0.34);
-  --ring-track: rgba(110, 231, 183, 0.14);
-  --bead-off: rgba(110, 231, 183, 0.22);
-  --aura-1: rgba(16, 185, 129, 0.18);
-  --aura-2: rgba(251, 191, 36, 0.12);
+  --bg-base: #101613;
+  --bg-card: #161f1a;
+  --bg-subtle: #1e2923;
+  --bg-input: #0e1411;
+  --bg-hover: #25332b;
+  --border: rgba(232, 242, 234, 0.09);
+  --border-strong: rgba(232, 242, 234, 0.16);
+  --border-active: rgba(104, 174, 136, 0.44);
+  --text-primary: #edf2ee;
+  --text-secondary: #a1b2a5;
+  --text-muted: #849688;
+  --accent: #68ae88;
+  --accent-text: #82c4a0;
+  --accent-solid: #68ae88;
+  --accent-solid-hover: #589c77;
+  --accent-ink: #0e1612;
+  --accent-2: #c99d55;
+  --accent-soft: rgba(104, 174, 136, 0.13);
+  --ring-track: rgba(232, 242, 234, 0.08);
+  --ring-inner: rgba(232, 242, 234, 0.06);
+  --bead-off: rgba(232, 242, 234, 0.17);
+  --bead-guru-off: rgba(201, 157, 85, 0.50);
+  --surface-shadow: 0 1px 0 rgba(232, 242, 234, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.55);
+  --ambient-1: rgba(104, 174, 136, 0.055);
+  --ambient-2: rgba(201, 157, 85, 0.03);
 }
 
-/* 4. AMOLED Pure Black */
+/* 4. AMOLED — Pure Quiet Obsidian */
 [data-theme="amoled"] {
   --bg-base: #000000;
-  --bg-card: rgba(10, 10, 12, 0.94);
-  --bg-subtle: rgba(22, 22, 26, 0.9);
-  --bg-input: #000000;
-  --border: rgba(255, 255, 255, 0.12);
-  --border-glow: rgba(234, 179, 8, 0.55);
-  --text-primary: #FAFAFA;
-  --text-secondary: #A1A1AA;
-  --text-muted: #71717A;
-  --accent: #EAB308;
-  --accent-2: #F97316;
-  --accent-soft: rgba(234, 179, 8, 0.14);
-  --glow: rgba(234, 179, 8, 0.34);
-  --ring-track: rgba(255, 255, 255, 0.10);
-  --bead-off: rgba(255, 255, 255, 0.18);
-  --aura-1: rgba(234, 179, 8, 0.08);
-  --aura-2: rgba(249, 115, 22, 0.06);
+  --bg-card: #0c0a08;
+  --bg-subtle: #15120f;
+  --bg-input: #070605;
+  --bg-hover: #1e1a15;
+  --border: rgba(255, 244, 224, 0.10);
+  --border-strong: rgba(255, 244, 224, 0.18);
+  --border-active: rgba(217, 152, 66, 0.45);
+  --text-primary: #f2ebe1;
+  --text-secondary: #a39686;
+  --text-muted: #8a7d6f;
+  --accent: #d99842;
+  --accent-text: #e3ab5e;
+  --accent-solid: #d99842;
+  --accent-solid-hover: #c78834;
+  --accent-ink: #0f0c09;
+  --accent-2: #a0835c;
+  --accent-soft: rgba(217, 152, 66, 0.12);
+  --ring-track: rgba(255, 244, 224, 0.09);
+  --ring-inner: rgba(255, 244, 224, 0.06);
+  --bead-off: rgba(255, 244, 224, 0.17);
+  --bead-guru-off: rgba(217, 152, 66, 0.44);
+  --surface-shadow: none;
+  --ambient-1: transparent;
+  --ambient-2: transparent;
 }
 
 html,
@@ -98,10 +131,16 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   overscroll-behavior-y: contain;
-  transition: background-color 0.35s ease, color 0.35s ease;
+  transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+.font-devanagari {
+  font-family: var(--font-devanagari);
+  line-height: 1.85;
 }
 
 .font-display {
@@ -113,47 +152,47 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Subtle serene breath on increment (no neon glow) */
 @keyframes mantraBreath {
   0% {
     transform: scale(1);
-    text-shadow: 0 0 0 transparent;
+    opacity: 1;
   }
-  38% {
-    transform: scale(1.065);
-    text-shadow: 0 0 30px var(--glow);
+  40% {
+    transform: scale(1.022);
+    opacity: 0.92;
   }
   100% {
     transform: scale(1);
-    text-shadow: 0 0 0 transparent;
+    opacity: 1;
   }
 }
 
-@keyframes haloRipple {
+/* Quiet single-hairline ripple around the mala ring */
+@keyframes malaRipple {
   0% {
-    transform: scale(0.92);
-    opacity: 0.55;
+    transform: scale(0.96);
+    opacity: 0.34;
   }
   100% {
-    transform: scale(1.18);
+    transform: scale(1.08);
     opacity: 0;
   }
 }
 
-@keyframes floatSlow {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-
 .animate-mantra-pulse {
-  animation: mantraBreath 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: mantraBreath 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.animate-halo-ripple {
-  animation: haloRipple 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.animate-mala-ripple {
+  animation: malaRipple 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.animate-float-slow {
-  animation: floatSlow 6s ease-in-out infinite;
+/* Dignified focus rings */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 input[type="number"]::-webkit-inner-spin-button,
@@ -165,10 +204,29 @@ input[type="number"] {
   -moz-appearance: textfield;
 }
 
+/* Quiet slim scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-mantra-pulse,
-  .animate-halo-ripple,
-  .animate-float-slow {
+  .animate-mala-ripple {
     animation: none !important;
   }
 }

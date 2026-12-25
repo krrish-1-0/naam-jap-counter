@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
   Award,
   Clock,
   Flame,
@@ -13,7 +12,6 @@ import {
   Play,
   Plus,
   RotateCcw,
-  ShieldCheck,
   Smartphone,
   Sparkles,
   Sun,
@@ -37,9 +35,13 @@ import {
 
 const STORAGE_KEY = 'naam_jap_studio_v1';
 const RAPID_INTERVAL_MS = 100;
-const MALA_RADIUS = 114;
-const BEAD_RING_RADIUS = 128;
-const TIMER_RADIUS = 96;
+
+// 108-Bead Orbital Mala geometry (viewBox 0 0 320 320)
+const SVG_SIZE = 320;
+const SVG_CENTER = 160;
+const BEAD_RING_RADIUS = 144;
+const MALA_RADIUS = 128;
+const TIMER_RADIUS = 114;
 const MALA_CIRCUMFERENCE = 2 * Math.PI * MALA_RADIUS;
 const TIMER_CIRCUMFERENCE = 2 * Math.PI * TIMER_RADIUS;
 
@@ -66,6 +68,14 @@ const MANTRA_PRESETS = [
   'Om Mani Padme Hum'
 ];
 
+const MANTRA_DEVANAGARI = {
+  'radha radha': 'राधा राधा',
+  'ram ram': 'राम राम',
+  'om namah shivaya': 'ॐ नमः शिवाय',
+  'hare krishna': 'हरे कृष्ण',
+  'om mani padme hum': 'ॐ मणिपद्मे हूँ'
+};
+
 const QUICK_GOALS = [
   { label: 'None', value: 0 },
   { label: '108 (1 Mala)', value: 108 },
@@ -74,10 +84,10 @@ const QUICK_GOALS = [
 ];
 
 const THEMES = [
-  { id: 'saffron', label: 'Saffron', icon: Sun, meta: '#FCF6EC' },
-  { id: 'midnight', label: 'Midnight', icon: Sparkles, meta: '#060916' },
-  { id: 'emerald', label: 'Emerald', icon: Leaf, meta: '#061412' },
-  { id: 'amoled', label: 'AMOLED', icon: Moon, meta: '#000000' }
+  { id: 'saffron', label: 'Saffron', icon: Sun, meta: '#f9f5ee', swatch: '#b86c14' },
+  { id: 'midnight', label: 'Midnight', icon: Sparkles, meta: '#15120f', swatch: '#d98a2b' },
+  { id: 'emerald', label: 'Emerald', icon: Leaf, meta: '#101613', swatch: '#68ae88' },
+  { id: 'amoled', label: 'AMOLED', icon: Moon, meta: '#000000', swatch: '#d99842' }
 ];
 
 const TONES = [
@@ -89,10 +99,24 @@ const TONES = [
 const BEAD_COORDS = Array.from({ length: 108 }, (_, i) => {
   const angle = (i / 108) * Math.PI * 2 - Math.PI / 2;
   return {
-    x: 140 + BEAD_RING_RADIUS * Math.cos(angle),
-    y: 140 + BEAD_RING_RADIUS * Math.sin(angle)
+    x: SVG_CENTER + BEAD_RING_RADIUS * Math.cos(angle),
+    y: SVG_CENTER + BEAD_RING_RADIUS * Math.sin(angle),
+    isQuarter: (i + 1) % 27 === 0
   };
 });
+
+function hasDevanagari(text) {
+  return /[\u0900-\u097F]/.test(text || '');
+}
+
+function getMantraDisplay(rawMantra) {
+  const cleaned = (rawMantra || '').trim() || 'Radha Radha';
+  if (hasDevanagari(cleaned)) {
+    return { primary: cleaned, devanagari: null, primaryIsDevanagari: true };
+  }
+  const mapped = MANTRA_DEVANAGARI[cleaned.toLowerCase()] || null;
+  return { primary: cleaned, devanagari: mapped, primaryIsDevanagari: false };
+}
 
 function parseDecimal(val) {
   if (val === '' || val === null || val === undefined) return 0;
@@ -207,7 +231,7 @@ export default function App() {
   const [lastActiveDate, setLastActiveDate] = useState(initial.lastActiveDate);
   const [history, setHistory] = useState(initial.history);
 
-  // Numeric parsed H/M/S (supports decimals!)
+  // Numeric parsed H/M/S (supports decimals)
   const hours = useMemo(() => parseDecimal(hoursStr), [hoursStr]);
   const minutes = useMemo(() => parseDecimal(minutesStr), [minutesStr]);
   const seconds = useMemo(() => parseDecimal(secondsStr), [secondsStr]);
@@ -276,7 +300,7 @@ export default function App() {
     if (meta && t) meta.setAttribute('content', t.meta);
   }, [theme]);
 
-  // Persist to localStorage
+  // Persist to localStorage (exact same key & shape)
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -450,7 +474,7 @@ export default function App() {
 
       if (reachedGoalNow) {
         goalReachedRef.current = true;
-        setGoalBanner(`Target goal of ${g.toLocaleString()} Japs completed!`);
+        setGoalBanner(`Target goal of ${g.toLocaleString()} japs completed.`);
         if (snd) playGoalChime();
         if (vib) triggerHaptic([80, 60, 80, 60, 140]);
         if (stopAtG) pauseTimer();
@@ -488,7 +512,7 @@ export default function App() {
   const startTimer = useCallback(() => {
     if (mode !== 'auto') return;
     if (goal > 0 && stopOnGoal && sessionCountRef.current >= goal) {
-      setGoalBanner(`Goal of ${goal.toLocaleString()} already reached. Reset or increase goal.`);
+      setGoalBanner(`Goal of ${goal.toLocaleString()} already reached. Reset or raise goal.`);
       return;
     }
 
@@ -655,115 +679,134 @@ export default function App() {
     goal > sessionCount ? formatDurationCompact((effectiveIntervalMs / 1000) * (goal - sessionCount)) : null;
 
   const formattedIntervalLabel = useMemo(() => {
-    if (isRapidMode) return '0.1s Rapid';
+    if (isRapidMode) return '0.1s rapid';
     const totalSec = configuredMs / 1000;
     if (totalSec < 60) return `${cleanNumStr(totalSec)}s / jap`;
     return `${formatDurationCompact(totalSec)} / jap`;
   }, [configuredMs, isRapidMode]);
 
+  const mantraDisplay = useMemo(() => getMantraDisplay(mantra), [mantra]);
+
+  const headBead = currentBead > 0 ? BEAD_COORDS[currentBead - 1] : null;
+  const sessionStatusLabel =
+    mode === 'manual'
+      ? 'Manual tap'
+      : isRunning
+        ? formattedIntervalLabel
+        : sessionCount > 0
+          ? 'Paused'
+          : 'Ready';
+
   return (
     <div className="relative min-h-[100dvh] overflow-x-hidden">
-      {/* Sacred Ambient Aura */}
+      {/* Ultra-subtle warm ambient wash (no garish neon) */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
-          background: `radial-gradient(circle at 18% 10%, var(--aura-1), transparent 46%), radial-gradient(circle at 82% 88%, var(--aura-2), transparent 46%)`
+          background:
+            'radial-gradient(ellipse 70% 50% at 28% 8%, var(--ambient-1), transparent 70%), radial-gradient(ellipse 60% 45% at 85% 92%, var(--ambient-2), transparent 70%)'
         }}
       />
 
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-3 py-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] sm:gap-5 sm:px-6 sm:py-6">
-        {/* Top Sacred Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      <div className="mx-auto flex max-w-[1160px] flex-col gap-6 px-4 py-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:gap-8 sm:px-7 sm:py-7">
+        {/* Serene Ashram Header */}
+        <header
+          className="flex flex-wrap items-center justify-between gap-4 border-b pb-4 sm:pb-5"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center gap-3.5">
             <div
-              className="font-display animate-float-slow flex h-10 w-10 items-center justify-center rounded-2xl border text-2xl font-bold shadow-md sm:h-12 sm:w-12 sm:text-3xl"
+              className="font-devanagari flex h-10 w-10 items-center justify-center rounded-xl border text-[22px] leading-none sm:h-11 sm:w-11 sm:text-[24px]"
               style={{
                 backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--border-glow)',
-                color: 'var(--accent)',
-                boxShadow: '0 0 24px -8px var(--glow)'
+                borderColor: 'var(--border-active)',
+                color: 'var(--accent-text)',
+                lineHeight: 1
               }}
+              aria-hidden="true"
             >
               ॐ
             </div>
             <div>
-              <h1 className="font-display text-2xl font-bold leading-none tracking-wide sm:text-3xl">
+              <h1 className="font-display text-[22px] font-medium leading-tight tracking-[-0.01em] sm:text-[26px]">
                 Naam Jap Studio
               </h1>
               <p
-                className="mt-1 flex items-center gap-1.5 text-[11px] font-medium sm:text-xs"
-                style={{ color: 'var(--text-secondary)' }}
+                className="mt-0.5 text-[12px] tracking-[0.01em]"
+                style={{ color: 'var(--text-muted)' }}
               >
-                <ShieldCheck className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                <span>Decimal Precision · 108-Bead Mala · Background Sync</span>
+                Sanctuary Mala &middot; 108 Beads &middot; Decimal Precision
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Sound Toggle */}
-            <button
-              type="button"
-              onClick={() => {
-                const next = !soundEnabled;
-                setSoundEnabled(next);
-                if (next) {
-                  ensureAudioContext();
-                  playBeadClick(soundTone);
-                }
-              }}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition"
-              style={{
-                backgroundColor: soundEnabled ? 'var(--accent-soft)' : 'var(--bg-card)',
-                borderColor: soundEnabled ? 'var(--border-glow)' : 'var(--border)',
-                color: soundEnabled ? 'var(--accent)' : 'var(--text-secondary)'
-              }}
-              title="Toggle Sound"
-            >
-              {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              <span className="hidden sm:inline">Sound</span>
-            </button>
+            {/* Utility toggles */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !soundEnabled;
+                  setSoundEnabled(next);
+                  if (next) {
+                    ensureAudioContext();
+                    playBeadClick(soundTone);
+                  }
+                }}
+                className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors"
+                style={{
+                  backgroundColor: soundEnabled ? 'var(--accent-soft)' : 'transparent',
+                  borderColor: soundEnabled ? 'var(--border-active)' : 'var(--border)',
+                  color: soundEnabled ? 'var(--accent-text)' : 'var(--text-muted)'
+                }}
+                aria-pressed={soundEnabled}
+                title="Toggle Sound"
+              >
+                {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                <span className="hidden sm:inline">Sound</span>
+              </button>
 
-            {/* Haptic Toggle */}
-            <button
-              type="button"
-              onClick={() => {
-                const next = !vibrateEnabled;
-                setVibrateEnabled(next);
-                if (next) triggerHaptic(20);
-              }}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition"
-              style={{
-                backgroundColor: vibrateEnabled ? 'var(--accent-soft)' : 'var(--bg-card)',
-                borderColor: vibrateEnabled ? 'var(--border-glow)' : 'var(--border)',
-                color: vibrateEnabled ? 'var(--accent)' : 'var(--text-secondary)'
-              }}
-              title="Toggle Haptic Vibration"
-            >
-              <Smartphone className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Haptic</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !vibrateEnabled;
+                  setVibrateEnabled(next);
+                  if (next) triggerHaptic(20);
+                }}
+                className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors"
+                style={{
+                  backgroundColor: vibrateEnabled ? 'var(--accent-soft)' : 'transparent',
+                  borderColor: vibrateEnabled ? 'var(--border-active)' : 'var(--border)',
+                  color: vibrateEnabled ? 'var(--accent-text)' : 'var(--text-muted)'
+                }}
+                aria-pressed={vibrateEnabled}
+                title="Toggle Haptic Vibration"
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Haptic</span>
+              </button>
 
-            {/* Screen Awake Toggle */}
-            <button
-              type="button"
-              onClick={() => setWakeLockEnabled((v) => !v)}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition"
-              style={{
-                backgroundColor: wakeLockEnabled ? 'var(--accent-soft)' : 'var(--bg-card)',
-                borderColor: wakeLockEnabled ? 'var(--border-glow)' : 'var(--border)',
-                color: wakeLockEnabled ? 'var(--accent)' : 'var(--text-secondary)'
-              }}
-              title="Keep Screen Awake"
-            >
-              <Zap className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{wakeLockActive ? 'Awake On' : 'Awake'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setWakeLockEnabled((v) => !v)}
+                className="flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors"
+                style={{
+                  backgroundColor: wakeLockEnabled ? 'var(--accent-soft)' : 'transparent',
+                  borderColor: wakeLockEnabled ? 'var(--border-active)' : 'var(--border)',
+                  color: wakeLockEnabled ? 'var(--accent-text)' : 'var(--text-muted)'
+                }}
+                aria-pressed={wakeLockEnabled}
+                title="Keep Screen Awake"
+              >
+                <Zap className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{wakeLockActive ? 'Awake On' : 'Awake'}</span>
+              </button>
+            </div>
 
-            {/* 4 Sacred Theme Switcher */}
+            {/* Subtle 4-Theme Switcher */}
             <div
-              className="flex items-center rounded-full border p-1"
+              className="flex items-center rounded-full border p-0.5"
               style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border)' }}
               role="radiogroup"
               aria-label="Theme Switcher"
@@ -775,16 +818,19 @@ export default function App() {
                   <button
                     key={t.id}
                     type="button"
+                    role="radio"
+                    aria-checked={active}
                     onClick={() => setTheme(t.id)}
-                    className="flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition"
+                    className="flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors"
                     style={{
                       backgroundColor: active ? 'var(--bg-card)' : 'transparent',
-                      color: active ? 'var(--accent)' : 'var(--text-secondary)'
+                      color: active ? 'var(--accent-text)' : 'var(--text-muted)',
+                      boxShadow: active ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
                     }}
                     title={t.label}
                   >
                     <Icon className="h-3 w-3" />
-                    <span className="hidden sm:inline">{t.label}</span>
+                    <span className="hidden md:inline">{t.label}</span>
                   </button>
                 );
               })}
@@ -792,23 +838,24 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Workspace */}
-        <main className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Left Sanctuary (7 cols) */}
-          <section className="flex flex-col gap-3.5 lg:col-span-7">
+        {/* Main Sanctuary Grid */}
+        <main className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+          {/* Left Sanctuary Altar (7 cols) */}
+          <section className="flex flex-col gap-4 lg:col-span-7">
             {/* Mode Switcher + Mantra Input */}
             <div className="flex flex-wrap items-center gap-2.5">
               <div
-                className="flex rounded-2xl border p-1"
+                className="flex shrink-0 rounded-xl border p-1"
                 style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border)' }}
               >
                 <button
                   type="button"
                   onClick={() => setMode('auto')}
-                  className="cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+                  className="cursor-pointer rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium transition-colors"
                   style={{
                     backgroundColor: mode === 'auto' ? 'var(--bg-card)' : 'transparent',
-                    color: mode === 'auto' ? 'var(--accent)' : 'var(--text-secondary)'
+                    color: mode === 'auto' ? 'var(--text-primary)' : 'var(--text-muted)',
+                    boxShadow: mode === 'auto' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
                   }}
                 >
                   Auto-Timer
@@ -819,10 +866,11 @@ export default function App() {
                     pauseTimer();
                     setMode('manual');
                   }}
-                  className="cursor-pointer rounded-xl px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+                  className="cursor-pointer rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium transition-colors"
                   style={{
                     backgroundColor: mode === 'manual' ? 'var(--bg-card)' : 'transparent',
-                    color: mode === 'manual' ? 'var(--accent)' : 'var(--text-secondary)'
+                    color: mode === 'manual' ? 'var(--text-primary)' : 'var(--text-muted)',
+                    boxShadow: mode === 'manual' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
                   }}
                 >
                   Manual Tap
@@ -834,8 +882,11 @@ export default function App() {
                 value={mantra}
                 maxLength={60}
                 onChange={(e) => setMantra(e.target.value)}
-                placeholder="Enter Sacred Name or Mantra (e.g. Radha Radha)"
-                className="min-w-[180px] flex-1 rounded-2xl border px-4 py-2.5 text-sm font-medium outline-none transition"
+                placeholder="Sacred name or mantra (e.g. Radha Radha)"
+                aria-label="Sacred Mantra"
+                className={`min-w-[180px] flex-1 rounded-xl border px-3.5 py-2 text-[13.5px] font-normal outline-none transition-colors ${
+                  hasDevanagari(mantra) ? 'font-devanagari' : ''
+                }`}
                 style={{
                   backgroundColor: 'var(--bg-card)',
                   borderColor: 'var(--border)',
@@ -844,8 +895,8 @@ export default function App() {
               />
             </div>
 
-            {/* 1-Tap Sacred Mantra Presets */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {/* Quiet Mantra Presets */}
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
               {MANTRA_PRESETS.map((p) => {
                 const active = mantra.trim().toLowerCase() === p.toLowerCase();
                 return (
@@ -853,11 +904,11 @@ export default function App() {
                     key={p}
                     type="button"
                     onClick={() => setMantra(p)}
-                    className="shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold transition"
+                    className="shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors"
                     style={{
-                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                      borderColor: active ? 'var(--border-glow)' : 'var(--border)',
-                      color: active ? 'var(--accent)' : 'var(--text-secondary)'
+                      backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                      borderColor: active ? 'var(--border-active)' : 'var(--border)',
+                      color: active ? 'var(--accent-text)' : 'var(--text-muted)'
                     }}
                   >
                     {p}
@@ -866,100 +917,108 @@ export default function App() {
               })}
             </div>
 
-            {/* Interactive Sacred Counter Sanctuary */}
+            {/* Meditative Mala Stage */}
             <div
               onClick={(e) => {
                 if (e.target.closest('button')) return;
                 handleManualTap();
               }}
-              className={`relative flex flex-col items-center gap-4 overflow-hidden rounded-[2rem] border p-5 backdrop-blur-xl transition sm:gap-5 sm:p-8 ${
-                mode === 'manual' ? 'cursor-pointer select-none active:scale-[0.992]' : ''
+              className={`relative flex flex-col items-center gap-6 overflow-hidden rounded-[1.75rem] border px-5 py-8 transition-colors sm:gap-7 sm:px-10 sm:py-11 ${
+                mode === 'manual' ? 'cursor-pointer select-none active:scale-[0.996]' : ''
               }`}
               style={{
                 backgroundColor: 'var(--bg-card)',
-                borderColor: isRunning ? 'var(--border-glow)' : 'var(--border)',
-                boxShadow: isRunning ? '0 0 54px -14px var(--glow)' : '0 16px 40px -24px rgba(0,0,0,0.45)'
+                borderColor: isRunning ? 'var(--border-active)' : 'var(--border)',
+                boxShadow: 'var(--surface-shadow)'
               }}
             >
-              {/* Mantra Header & Status Badges */}
-              <div className="flex flex-col items-center gap-2 text-center">
-                <p
-                  key={pulseKey}
-                  className={`font-display text-4xl font-bold tracking-wide sm:text-5xl ${
-                    pulseKey > 0 ? 'animate-mantra-pulse' : ''
-                  }`}
-                  style={{ color: 'var(--text-primary)' }}
+              {/* Status Line */}
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11.5px] font-medium tracking-[0.04em] uppercase">
+                <span
+                  className="inline-flex items-center gap-2"
+                  style={{ color: isRunning ? 'var(--accent-text)' : 'var(--text-muted)' }}
                 >
-                  {mantra.trim() || 'Radha Radha'}
-                </p>
-
-                <div className="flex flex-wrap items-center justify-center gap-2">
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider"
+                    className={`h-1.5 w-1.5 rounded-full ${isRunning ? 'animate-pulse' : ''}`}
                     style={{
-                      backgroundColor: isRunning ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                      borderColor: isRunning ? 'var(--border-glow)' : 'var(--border)',
-                      color: isRunning ? 'var(--accent)' : 'var(--text-secondary)'
+                      backgroundColor: isRunning ? 'var(--accent)' : 'var(--text-muted)',
+                      opacity: isRunning ? 1 : 0.55
                     }}
-                  >
-                    <Activity className={`h-3 w-3 ${isRunning ? 'animate-pulse' : ''}`} />
-                    {mode === 'manual'
-                      ? 'Manual Tap'
-                      : isRunning
-                        ? formattedIntervalLabel
-                        : sessionCount > 0
-                          ? 'Paused'
-                          : 'Ready'}
-                  </span>
+                  />
+                  {sessionStatusLabel}
+                </span>
 
-                  {sessionElapsedSec > 0 && (
+                {sessionElapsedSec > 0 && (
+                  <>
+                    <span style={{ color: 'var(--border-strong)' }}>&middot;</span>
                     <span
-                      className="font-mono-num inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
-                      style={{
-                        backgroundColor: 'var(--bg-subtle)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--text-secondary)'
-                      }}
+                      className="font-mono-num inline-flex items-center gap-1 normal-case tracking-normal"
+                      style={{ color: 'var(--text-muted)' }}
                     >
                       <Clock className="h-3 w-3" />
                       {formatDurationCompact(sessionElapsedSec)}
                     </span>
-                  )}
+                  </>
+                )}
 
-                  {isRunning && keepAliveActive && (
-                    <span
-                      className="rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
-                      style={{
-                        backgroundColor: 'var(--bg-subtle)',
-                        borderColor: 'var(--border)',
-                        color: 'var(--text-secondary)'
-                      }}
-                    >
-                      Keep-Alive
+                {isRunning && keepAliveActive && (
+                  <>
+                    <span style={{ color: 'var(--border-strong)' }}>&middot;</span>
+                    <span className="normal-case tracking-normal" style={{ color: 'var(--text-muted)' }}>
+                      Background sync
                     </span>
-                  )}
-                </div>
+                  </>
+                )}
               </div>
 
-              {/* 108-Bead Orbital Mala Ring */}
-              <div className="relative flex h-64 w-64 items-center justify-center sm:h-72 sm:w-72">
+              {/* Sacred Mantra Centerpiece */}
+              <div className="flex flex-col items-center text-center">
+                {mantraDisplay.devanagari ? (
+                  <p
+                    key={`dev-${pulseKey}`}
+                    className={`font-devanagari text-[26px] sm:text-[32px] ${
+                      pulseKey > 0 ? 'animate-mantra-pulse' : ''
+                    }`}
+                    style={{ color: 'var(--accent-text)', lineHeight: 1.85 }}
+                  >
+                    {mantraDisplay.devanagari}
+                  </p>
+                ) : null}
+
+                <h2
+                  key={`pri-${pulseKey}`}
+                  className={`${
+                    mantraDisplay.primaryIsDevanagari
+                      ? 'font-devanagari text-[34px] sm:text-[42px]'
+                      : mantraDisplay.devanagari
+                        ? 'font-display -mt-1 text-[20px] font-normal italic tracking-[0.01em] sm:text-[23px]'
+                        : 'font-display text-[32px] font-medium tracking-[-0.01em] sm:text-[40px]'
+                  } ${pulseKey > 0 ? 'animate-mantra-pulse' : ''}`}
+                  style={{
+                    color: mantraDisplay.devanagari ? 'var(--text-secondary)' : 'var(--text-primary)',
+                    lineHeight: mantraDisplay.primaryIsDevanagari ? 1.85 : 1.3
+                  }}
+                >
+                  {mantraDisplay.primary}
+                </h2>
+              </div>
+
+              {/* Ultra-Crisp 108-Bead Orbital Mala Ring */}
+              <div className="relative flex h-[272px] w-[272px] items-center justify-center sm:h-[328px] sm:w-[328px]">
                 {pulseKey > 0 && (
                   <div
-                    key={`halo-${pulseKey}`}
+                    key={`ripple-${pulseKey}`}
                     aria-hidden="true"
-                    className="animate-halo-ripple pointer-events-none absolute inset-4 rounded-full border-2"
-                    style={{ borderColor: 'var(--accent)' }}
+                    className="animate-mala-ripple pointer-events-none absolute inset-2 rounded-full border"
+                    style={{ borderColor: 'var(--border-active)' }}
                   />
                 )}
 
-                <svg className="h-full w-full" viewBox="0 0 280 280" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="malaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="var(--accent)" />
-                      <stop offset="100%" stopColor="var(--accent-2)" />
-                    </linearGradient>
-                  </defs>
-
+                <svg
+                  className="h-full w-full"
+                  viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
+                  aria-hidden="true"
+                >
                   {/* 108 Individual Sacred Beads */}
                   {BEAD_COORDS.map((pt, idx) => {
                     const lit = idx < currentBead;
@@ -969,54 +1028,83 @@ export default function App() {
                         key={idx}
                         cx={pt.x}
                         cy={pt.y}
-                        r={isHead ? 3.8 : lit ? 2.3 : 1.5}
-                        fill={lit ? 'var(--accent)' : 'var(--bead-off)'}
-                        opacity={isHead ? 1 : lit ? 0.92 : 0.7}
+                        r={isHead ? 3.5 : pt.isQuarter ? 2.6 : lit ? 2.1 : 1.6}
+                        fill={
+                          lit
+                            ? 'var(--accent)'
+                            : pt.isQuarter
+                              ? 'var(--bead-guru-off)'
+                              : 'var(--bead-off)'
+                        }
+                        opacity={isHead ? 1 : lit ? 0.92 : pt.isQuarter ? 0.9 : 0.78}
+                        style={{ transition: 'fill 0.22s ease, opacity 0.22s ease' }}
                       />
                     );
                   })}
 
-                  {/* Main Mala Progress Arc */}
-                  <g transform="rotate(-90 140 140)">
+                  {/* Active bead crisp halo marker */}
+                  {headBead && (
                     <circle
-                      cx="140"
-                      cy="140"
+                      cx={headBead.x}
+                      cy={headBead.y}
+                      r={7}
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth="1.25"
+                      opacity="0.5"
+                    />
+                  )}
+
+                  {/* Subtle Sumeru / Guru Bead indicator above 12 o'clock */}
+                  <circle
+                    cx={SVG_CENTER}
+                    cy={SVG_CENTER - BEAD_RING_RADIUS - 10}
+                    r="2"
+                    fill="var(--accent-2)"
+                    opacity={currentBead === 108 ? '1' : '0.55'}
+                  />
+
+                  {/* Orbital Mala Track & Progress Arc */}
+                  <g transform={`rotate(-90 ${SVG_CENTER} ${SVG_CENTER})`}>
+                    <circle
+                      cx={SVG_CENTER}
+                      cy={SVG_CENTER}
                       r={MALA_RADIUS}
                       fill="none"
                       stroke="var(--ring-track)"
-                      strokeWidth="8"
+                      strokeWidth="3"
                     />
                     <circle
-                      cx="140"
-                      cy="140"
+                      cx={SVG_CENTER}
+                      cy={SVG_CENTER}
                       r={MALA_RADIUS}
                       fill="none"
-                      stroke="url(#malaGrad)"
-                      strokeWidth="8"
+                      stroke="var(--accent)"
+                      strokeWidth="3"
                       strokeLinecap="round"
                       strokeDasharray={MALA_CIRCUMFERENCE}
                       strokeDashoffset={malaOffset}
                       style={{ transition: 'stroke-dashoffset 0.28s cubic-bezier(0.22, 1, 0.36, 1)' }}
                     />
 
-                    {/* Inner Decimal Countdown Arc */}
+                    {/* Inner Precision Interval Countdown Ring */}
                     {mode === 'auto' && (
                       <>
                         <circle
-                          cx="140"
-                          cy="140"
+                          cx={SVG_CENTER}
+                          cy={SVG_CENTER}
                           r={TIMER_RADIUS}
                           fill="none"
-                          stroke="var(--ring-track)"
-                          strokeWidth="3.5"
+                          stroke="var(--ring-inner)"
+                          strokeWidth="1.75"
                         />
                         <circle
-                          cx="140"
-                          cy="140"
+                          cx={SVG_CENTER}
+                          cy={SVG_CENTER}
                           r={TIMER_RADIUS}
                           fill="none"
                           stroke="var(--accent-2)"
-                          strokeWidth="3.5"
+                          strokeWidth="1.75"
                           strokeLinecap="round"
                           strokeDasharray={TIMER_CIRCUMFERENCE}
                           strokeDashoffset={timerOffset}
@@ -1027,27 +1115,39 @@ export default function App() {
                   </g>
                 </svg>
 
-                {/* Center Readout */}
+                {/* Serene Center Counter Readout */}
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="font-mono-num text-5xl font-bold tracking-tight sm:text-6xl">
+                  <span
+                    className={`font-mono-num font-medium leading-none tracking-[-0.04em] ${
+                      sessionCount >= 10000
+                        ? 'text-[38px] sm:text-[46px]'
+                        : sessionCount >= 1000
+                          ? 'text-[46px] sm:text-[56px]'
+                          : 'text-[54px] sm:text-[66px]'
+                    }`}
+                    style={{ color: 'var(--text-primary)' }}
+                  >
                     {sessionCount.toLocaleString()}
                   </span>
+
                   <div
-                    className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold"
-                    style={{ color: 'var(--text-secondary)' }}
+                    className="font-mono-num mt-3 flex items-center gap-2 text-[12px] font-normal"
+                    style={{ color: 'var(--text-muted)' }}
                   >
                     <span>{currentBead} / 108</span>
-                    <span>•</span>
+                    <span style={{ color: 'var(--border-strong)' }}>&middot;</span>
                     <span>
-                      {completedMalas} {completedMalas === 1 ? 'Mala' : 'Malas'}
+                      {completedMalas} {completedMalas === 1 ? 'mala' : 'malas'}
                     </span>
                   </div>
+
                   {mode === 'auto' && (
                     <span
-                      className="font-mono-num mt-2.5 rounded-full px-3 py-0.5 text-xs font-bold"
+                      className="font-mono-num mt-3.5 rounded-full border px-3 py-0.5 text-[11.5px] font-medium"
                       style={{
                         backgroundColor: 'var(--accent-soft)',
-                        color: 'var(--accent)'
+                        borderColor: 'var(--border-active)',
+                        color: 'var(--accent-text)'
                       }}
                     >
                       {formattedCountdown}
@@ -1056,35 +1156,31 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Smooth Countdown Bar */}
-              {mode === 'auto' && (
-                <div
-                  className="h-1.5 w-full max-w-sm overflow-hidden rounded-full"
-                  style={{ backgroundColor: 'var(--ring-track)' }}
-                >
-                  <div
-                    className="h-full rounded-full transition-[width] duration-75"
-                    style={{
-                      width: isRapidMode ? (isRunning ? '100%' : '0%') : `${(1 - timerProgress) * 100}%`,
-                      background: 'linear-gradient(90deg, var(--accent), var(--accent-2))'
-                    }}
-                  />
-                </div>
-              )}
-
+              {/* Manual Tap Guidance */}
               {mode === 'manual' && (
-                <p className="text-center text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  Tap anywhere on this card or press{' '}
+                <p
+                  className="-mt-1 text-center text-[12px]"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Tap anywhere inside the sanctuary or press{' '}
                   <kbd
-                    className="rounded border px-1.5 py-0.5 font-mono text-[11px]"
-                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border)' }}
+                    className="font-mono-num rounded border px-1.5 py-0.5 text-[11px]"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text-secondary)'
+                    }}
                   >
                     Space
                   </kbd>{' '}
-                  for +1 ·{' '}
+                  for +1 &middot;{' '}
                   <kbd
-                    className="rounded border px-1.5 py-0.5 font-mono text-[11px]"
-                    style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border)' }}
+                    className="font-mono-num rounded border px-1.5 py-0.5 text-[11px]"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      borderColor: 'var(--border)',
+                      color: 'var(--text-secondary)'
+                    }}
                   >
                     Ctrl+Z
                   </kbd>{' '}
@@ -1092,29 +1188,30 @@ export default function App() {
                 </p>
               )}
 
+              {/* Goal Completion Notice */}
               {goalBanner && (
                 <div
-                  className="rounded-2xl border px-4 py-2 text-center text-xs font-semibold"
+                  className="rounded-xl border px-4 py-2 text-center text-[12.5px] font-medium"
                   style={{
                     backgroundColor: 'var(--accent-soft)',
-                    borderColor: 'var(--border-glow)',
-                    color: 'var(--accent)'
+                    borderColor: 'var(--border-active)',
+                    color: 'var(--accent-text)'
                   }}
                 >
                   {goalBanner}
                 </div>
               )}
 
-              {/* Primary Action Controls */}
-              <div className="flex w-full max-w-sm gap-2.5">
+              {/* Primary Dignified Action Controls */}
+              <div className="flex w-full max-w-[360px] gap-2.5 pt-1">
                 {mode === 'auto' && (
                   <button
                     type="button"
                     onClick={() => (isRunning ? pauseTimer() : startTimer())}
-                    className="flex min-h-[50px] flex-[1.4] cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:opacity-95 active:scale-[0.98]"
+                    className="flex min-h-[48px] flex-[1.5] cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-[14px] font-medium transition-colors active:scale-[0.985]"
                     style={{
-                      backgroundColor: 'var(--accent)',
-                      boxShadow: '0 10px 26px -6px var(--glow)'
+                      backgroundColor: 'var(--accent-solid)',
+                      color: 'var(--accent-ink)'
                     }}
                   >
                     {isRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -1132,7 +1229,7 @@ export default function App() {
                   type="button"
                   disabled={sessionCount <= 0}
                   onClick={handleUndoOne}
-                  className="flex min-h-[50px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl border px-4 py-3 text-sm font-bold transition hover:opacity-90 active:scale-[0.98] disabled:opacity-35"
+                  className="flex min-h-[48px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-4 py-2.5 text-[13.5px] font-medium transition-colors hover:bg-[var(--bg-hover)] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-35"
                   style={{
                     backgroundColor: 'var(--bg-subtle)',
                     borderColor: 'var(--border)',
@@ -1140,44 +1237,73 @@ export default function App() {
                   }}
                   title="Undo last count (-1)"
                 >
-                  <Undo2 className="h-4 w-4" />
-                  <span>-1</span>
+                  <Undo2 className="h-3.5 w-3.5" />
+                  <span className="font-mono-num">-1</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={resetSession}
-                  className="flex min-h-[50px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-bold transition hover:opacity-90 active:scale-[0.98]"
+                  className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-4 py-2.5 text-[13.5px] font-medium transition-colors hover:bg-[var(--bg-hover)] active:scale-[0.985]"
                   style={{
                     backgroundColor: 'var(--bg-subtle)',
                     borderColor: 'var(--border)',
                     color: 'var(--text-primary)'
                   }}
                 >
-                  <RotateCcw className="h-4 w-4" />
+                  <RotateCcw className="h-3.5 w-3.5" />
                   <span>Reset</span>
                 </button>
               </div>
+
+              {/* Ultra-thin serene countdown hairline along bottom edge */}
+              {mode === 'auto' && (
+                <div
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px]"
+                  style={{ backgroundColor: 'var(--ring-track)' }}
+                  aria-hidden="true"
+                >
+                  <div
+                    className="h-full transition-[width] duration-75"
+                    style={{
+                      width: isRapidMode
+                        ? isRunning
+                          ? '100%'
+                          : '0%'
+                        : `${(1 - timerProgress) * 100}%`,
+                      backgroundColor: 'var(--accent)'
+                    }}
+                  />
+                </div>
+              )}
             </div>
           </section>
 
-          {/* Right Controls & Telemetry (5 cols) */}
+          {/* Right Quiet Controls & Sadhana Journal (5 cols) */}
           <aside className="flex flex-col gap-4 lg:col-span-5">
             {/* Precision Decimal Timer Card */}
             <section
-              className={`rounded-3xl border p-5 backdrop-blur-xl transition ${
-                mode === 'manual' ? 'pointer-events-none opacity-50' : ''
+              className={`rounded-2xl border p-5 transition-opacity sm:p-6 ${
+                mode === 'manual' ? 'pointer-events-none opacity-45' : ''
               }`}
-              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
+              style={{
+                backgroundColor: 'var(--bg-card)',
+                borderColor: 'var(--border)',
+                boxShadow: 'var(--surface-shadow)'
+              }}
             >
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-sm font-bold">
-                  <Timer className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                  Precision Decimal Timer
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-[13.5px] font-medium">
+                  <Timer className="h-4 w-4" style={{ color: 'var(--accent-text)' }} />
+                  Interval Timer
                 </h2>
                 <span
-                  className="font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+                  className="font-mono-num rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--border-active)',
+                    color: 'var(--accent-text)'
+                  }}
                 >
                   {formattedIntervalLabel}
                 </span>
@@ -1202,7 +1328,7 @@ export default function App() {
                     }
                   },
                   {
-                    label: 'Seconds (e.g. 1.5)',
+                    label: 'Seconds',
                     val: secondsStr,
                     onChange: (v) => {
                       setSecondsStr(v);
@@ -1210,10 +1336,10 @@ export default function App() {
                     }
                   }
                 ].map((field) => (
-                  <div key={field.label} className="flex flex-col gap-1">
+                  <div key={field.label} className="flex flex-col gap-1.5">
                     <label
-                      className="truncate text-[10.5px] font-semibold"
-                      style={{ color: 'var(--text-secondary)' }}
+                      className="text-[11px] font-medium"
+                      style={{ color: 'var(--text-muted)' }}
                     >
                       {field.label}
                     </label>
@@ -1228,7 +1354,7 @@ export default function App() {
                         const clean = cleanNumStr(e.target.value);
                         field.onChange(clean);
                       }}
-                      className="font-mono-num w-full rounded-xl border py-2.5 text-center text-base font-bold outline-none transition"
+                      className="font-mono-num w-full rounded-xl border py-2.5 text-center text-[15px] font-medium outline-none transition-colors"
                       style={{
                         backgroundColor: 'var(--bg-input)',
                         borderColor: 'var(--border)',
@@ -1251,7 +1377,7 @@ export default function App() {
                     key={btn.label}
                     type="button"
                     onClick={() => nudgeSeconds(btn.d)}
-                    className="font-mono-num flex cursor-pointer items-center justify-center gap-0.5 rounded-xl border py-1.5 text-xs font-bold transition hover:opacity-90 active:scale-95"
+                    className="font-mono-num flex cursor-pointer items-center justify-center gap-0.5 rounded-lg border py-1.5 text-[11.5px] font-medium transition-colors hover:bg-[var(--bg-hover)] active:scale-95"
                     style={{
                       backgroundColor: 'var(--bg-subtle)',
                       borderColor: 'var(--border)',
@@ -1265,7 +1391,7 @@ export default function App() {
               </div>
 
               {/* Quick Decimal Preset Chips */}
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mt-3.5 flex flex-wrap gap-1.5">
                 {QUICK_TIMERS.map((chip) => {
                   const active =
                     Math.abs(chip.h - hours) < 0.001 &&
@@ -1276,11 +1402,11 @@ export default function App() {
                       key={chip.label}
                       type="button"
                       onClick={() => applyQuickTimer(chip.h, chip.m, chip.s)}
-                      className="cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition"
+                      className="cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
                       style={{
-                        backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                        borderColor: active ? 'var(--border-glow)' : 'var(--border)',
-                        color: active ? 'var(--accent)' : 'var(--text-secondary)'
+                        backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                        borderColor: active ? 'var(--border-active)' : 'var(--border)',
+                        color: active ? 'var(--accent-text)' : 'var(--text-muted)'
                       }}
                     >
                       {chip.label}
@@ -1289,48 +1415,69 @@ export default function App() {
                 })}
               </div>
 
-              {/* Estimated Pace & Mala Duration */}
+              {/* Pace & Estimated Duration */}
               <div
-                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-[11px] font-medium"
+                className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3.5 text-[11.5px]"
                 style={{
-                  backgroundColor: 'var(--bg-subtle)',
                   borderColor: 'var(--border)',
-                  color: 'var(--text-secondary)'
+                  color: 'var(--text-muted)'
                 }}
               >
                 <span>
-                  Pace: <strong className="font-mono-num" style={{ color: 'var(--text-primary)' }}>{japsPerMin.toFixed(1)}/min</strong>
+                  Pace{' '}
+                  <strong
+                    className="font-mono-num ml-0.5 font-medium"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {japsPerMin.toFixed(1)}/min
+                  </strong>
                 </span>
                 <span>
-                  1 Mala: <strong className="font-mono-num" style={{ color: 'var(--text-primary)' }}>{estOneMala}</strong>
+                  1 mala{' '}
+                  <strong
+                    className="font-mono-num ml-0.5 font-medium"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {estOneMala}
+                  </strong>
                 </span>
                 {estGoalLeft && (
                   <span>
-                    Goal ETA: <strong className="font-mono-num" style={{ color: 'var(--accent)' }}>{estGoalLeft}</strong>
+                    ETA{' '}
+                    <strong
+                      className="font-mono-num ml-0.5 font-medium"
+                      style={{ color: 'var(--accent-text)' }}
+                    >
+                      {estGoalLeft}
+                    </strong>
                   </span>
                 )}
               </div>
             </section>
 
-            {/* Target Goal + Chant Tone Card */}
+            {/* Target Goal & Chant Tone Card */}
             <section
-              className="rounded-3xl border p-5 backdrop-blur-xl"
-              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
+              className="rounded-2xl border p-5 sm:p-6"
+              style={{
+                backgroundColor: 'var(--bg-card)',
+                borderColor: 'var(--border)',
+                boxShadow: 'var(--surface-shadow)'
+              }}
             >
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-sm font-bold">
-                  <Target className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                  Target Goal &amp; Tone
+              <div className="mb-3.5 flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-[13.5px] font-medium">
+                  <Target className="h-4 w-4" style={{ color: 'var(--accent-text)' }} />
+                  Goal &amp; Sound Tone
                 </h2>
                 <label
-                  className="flex cursor-pointer items-center gap-2 text-xs font-semibold"
+                  className="flex cursor-pointer items-center gap-2 text-[12px]"
                   style={{ color: 'var(--text-secondary)' }}
                 >
                   <input
                     type="checkbox"
                     checked={stopOnGoal}
                     onChange={(e) => setStopOnGoal(e.target.checked)}
-                    className="h-4 w-4 cursor-pointer accent-[var(--accent)]"
+                    className="h-3.5 w-3.5 cursor-pointer accent-[var(--accent)]"
                   />
                   Stop at goal
                 </label>
@@ -1343,13 +1490,14 @@ export default function App() {
                 step="1"
                 value={goal > 0 ? goal : ''}
                 placeholder="No limit (0)"
+                aria-label="Target Goal Count"
                 onChange={(e) => {
                   const val = Math.max(0, Math.floor(Number(e.target.value) || 0));
                   setGoal(val);
                   goalReachedRef.current = val > 0 && sessionCount >= val;
                   if (!goalReachedRef.current) setGoalBanner('');
                 }}
-                className="font-mono-num w-full rounded-xl border px-3.5 py-2 text-sm font-bold outline-none"
+                className="font-mono-num w-full rounded-xl border px-3.5 py-2.5 text-[14px] font-medium outline-none transition-colors"
                 style={{
                   backgroundColor: 'var(--bg-input)',
                   borderColor: 'var(--border)',
@@ -1369,11 +1517,11 @@ export default function App() {
                         goalReachedRef.current = gChip.value > 0 && sessionCount >= gChip.value;
                         if (!goalReachedRef.current) setGoalBanner('');
                       }}
-                      className="cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition"
+                      className="cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors"
                       style={{
-                        backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                        borderColor: active ? 'var(--border-glow)' : 'var(--border)',
-                        color: active ? 'var(--accent)' : 'var(--text-secondary)'
+                        backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                        borderColor: active ? 'var(--border-active)' : 'var(--border)',
+                        color: active ? 'var(--accent-text)' : 'var(--text-muted)'
                       }}
                     >
                       {gChip.label}
@@ -1383,11 +1531,14 @@ export default function App() {
               </div>
 
               {/* Chant Sound Tone Selector */}
-              <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
-                <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                  Bead Sound
+              <div
+                className="mt-4 flex items-center justify-between gap-2 border-t pt-3.5"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                  Bead tone
                 </span>
-                <div className="flex gap-1">
+                <div className="flex gap-1.5">
                   {TONES.map((t) => {
                     const active = soundTone === t.id;
                     return (
@@ -1400,11 +1551,11 @@ export default function App() {
                           ensureAudioContext();
                           playBeadClick(t.id);
                         }}
-                        className="cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition"
+                        className="cursor-pointer rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors"
                         style={{
-                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                          borderColor: active ? 'var(--border-glow)' : 'var(--border)',
-                          color: active ? 'var(--accent)' : 'var(--text-secondary)'
+                          backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                          borderColor: active ? 'var(--border-active)' : 'var(--border)',
+                          color: active ? 'var(--accent-text)' : 'var(--text-muted)'
                         }}
                       >
                         {t.label}
@@ -1417,13 +1568,17 @@ export default function App() {
 
             {/* Sadhana Stats & Session History */}
             <section
-              className="rounded-3xl border p-5 backdrop-blur-xl"
-              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
+              className="rounded-2xl border p-5 sm:p-6"
+              style={{
+                backgroundColor: 'var(--bg-card)',
+                borderColor: 'var(--border)',
+                boxShadow: 'var(--surface-shadow)'
+              }}
             >
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-sm font-bold">
-                  <History className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                  Sadhana Telemetry
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-[13.5px] font-medium">
+                  <History className="h-4 w-4" style={{ color: 'var(--accent-text)' }} />
+                  Sadhana Journal
                 </h2>
                 <button
                   type="button"
@@ -1435,55 +1590,76 @@ export default function App() {
                     setLastActiveDate(null);
                     setHistory([]);
                   }}
-                  className="flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition hover:opacity-80"
+                  className="flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium transition-colors hover:bg-[var(--bg-hover)]"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-3 w-3" />
                   Clear
                 </button>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { label: "Today's Japs", value: todayJaps.toLocaleString(), icon: Sparkles },
-                  { label: 'Lifetime Japs', value: lifetimeJaps.toLocaleString(), icon: InfinityIcon },
-                  { label: 'Total Malas', value: Math.floor(lifetimeJaps / 108).toLocaleString(), icon: Award },
-                  { label: 'Daily Streak', value: `${streak}d`, icon: Flame }
+                  { label: "Today's japs", value: todayJaps.toLocaleString(), icon: Sparkles },
+                  { label: 'Lifetime japs', value: lifetimeJaps.toLocaleString(), icon: InfinityIcon },
+                  { label: 'Total malas', value: Math.floor(lifetimeJaps / 108).toLocaleString(), icon: Award },
+                  { label: 'Daily streak', value: `${streak}d`, icon: Flame }
                 ].map((stat) => {
                   const Icon = stat.icon;
                   return (
                     <div
                       key={stat.label}
-                      className="flex flex-col gap-1 rounded-2xl border p-3"
-                      style={{ backgroundColor: 'var(--bg-subtle)', borderColor: 'var(--border)' }}
+                      className="flex flex-col gap-1.5 rounded-xl border px-3.5 py-3"
+                      style={{
+                        backgroundColor: 'var(--bg-subtle)',
+                        borderColor: 'var(--border)'
+                      }}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                           {stat.label}
                         </span>
-                        <Icon className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                        <Icon className="h-3.5 w-3.5 opacity-80" style={{ color: 'var(--accent-text)' }} />
                       </div>
-                      <span className="font-mono-num text-xl font-bold">{stat.value}</span>
+                      <span
+                        className="font-mono-num text-[21px] font-medium leading-tight tracking-[-0.02em]"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {stat.value}
+                      </span>
                     </div>
                   );
                 })}
               </div>
 
               {history.length > 0 && (
-                <div className="mt-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
-                  <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                <div className="mt-4 border-t pt-3.5" style={{ borderColor: 'var(--border)' }}>
+                  <div
+                    className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.06em]"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
                     Recent Sessions
                   </div>
-                  <div className="max-h-32 space-y-1.5 overflow-y-auto pr-1">
-                    {history.slice(0, 6).map((item) => (
+                  <div className="max-h-36 overflow-y-auto pr-1">
+                    {history.slice(0, 6).map((item, idx) => (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-[11px]"
-                        style={{ backgroundColor: 'var(--bg-subtle)' }}
+                        className={`flex items-center justify-between gap-2 py-2 text-[12px] ${
+                          idx > 0 ? 'border-t' : ''
+                        }`}
+                        style={{ borderColor: 'var(--border)' }}
                       >
-                        <span className="truncate pr-2 font-medium">{item.mantra}</span>
-                        <span className="font-mono-num shrink-0" style={{ color: 'var(--text-secondary)' }}>
-                          {item.count.toLocaleString()} · {item.intervalSec}s · {item.at}
+                        <span
+                          className={`truncate font-normal ${hasDevanagari(item.mantra) ? 'font-devanagari' : ''}`}
+                          style={{ color: 'var(--text-primary)' }}
+                        >
+                          {item.mantra}
+                        </span>
+                        <span
+                          className="font-mono-num shrink-0 text-[11px]"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {item.count.toLocaleString()} &middot; {item.intervalSec}s &middot; {item.at}
                         </span>
                       </div>
                     ))}
