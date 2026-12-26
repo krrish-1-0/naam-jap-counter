@@ -19,7 +19,7 @@
   --border-active: rgba(184, 108, 20, 0.42);
   --text-primary: #2a241f;
   --text-secondary: #685b4f;
-  --text-muted: #8a7c6e;
+  --text-muted: #685B4F;
   --accent: #b86c14;
   --accent-text: #99570c;
   --accent-solid: #9e5a0e;
@@ -230,3 +230,6 @@ input[type="number"] {
     animation: none !important;
   }
 }
+
+.font-mono, [data-timer], .tabular-nums { font-variant-numeric: tabular-nums; }
+body { padding-bottom: env(safe-area-inset-bottom); }
