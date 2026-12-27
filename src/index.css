@@ -233,3 +233,12 @@ input[type="number"] {
 
 .font-mono, [data-timer], .tabular-nums { font-variant-numeric: tabular-nums; }
 body { padding-bottom: env(safe-area-inset-bottom); }
+
+/* === Naam Jap Studio: Sanctuary Polish (Safe Drop-In) === */
+::selection { background: rgba(153, 87, 12, 0.22); color: inherit; }
+.font-devanagari { line-height: 1.75; text-rendering: optimizeLegibility; }
+time, [class*="timer"], [class*="mono"] { font-variant-numeric: tabular-nums; }
+button, [role="button"] { min-height: 44px; touch-action: manipulation; transition: transform 180ms ease, box-shadow 220ms ease, border-color 180ms ease; }
+button:active, [role="button"]:active { transform: scale(0.98); }
+:focus-visible { outline: 2px solid var(--accent, #99570c); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .animate-mala-ripple, .animate-mantra-pulse, button, [role="button"] { animation: none !important; transition: none !important; } }
