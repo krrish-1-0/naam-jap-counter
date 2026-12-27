@@ -552,6 +552,9 @@ export default function App() {
 
   const resetSession = useCallback(() => {
     const countToLog = sessionCountRef.current;
+    if (countToLog >= 10 && !window.confirm(`Reset current session (${countToLog.toLocaleString()} counts)? It will be saved to your session history.`)) {
+      return;
+    }
     pauseTimer();
     if (countToLog > 0) {
       const entry = {
@@ -562,7 +565,7 @@ export default function App() {
         intervalSec: isRapidMode ? 0.1 : Math.round(effectiveIntervalMs / 100) / 10,
         at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
-      setHistory((prev) => [entry, ...prev].slice(0, 20));
+      setHistory((prev) => [entry, ...prev].slice(0, 100));
     }
     sessionCountRef.current = 0;
     goalReachedRef.current = false;
