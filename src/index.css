@@ -5,122 +5,138 @@
   --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: max(4rem, env(safe-area-inset-bottom, 16px));
 }
 
-/* 1. Saffron — Serene Parchment Light */
+/* 1. Saffron — Warm Archival Parchment (WCAG AA Verified) */
 [data-theme="saffron"] {
-  --bg-base: #f9f5ee;
-  --bg-card: #ffffff;
-  --bg-subtle: #f1ebe0;
-  --bg-input: #fcfaf6;
-  --bg-hover: #eae1d2;
-  --border: rgba(42, 36, 31, 0.10);
-  --border-strong: rgba(42, 36, 31, 0.18);
-  --border-active: rgba(184, 108, 20, 0.42);
-  --text-primary: #2a241f;
-  --text-secondary: #685b4f;
-  --text-muted: #685B4F;
+  --bg-base: #f8f3ea;
+  --bg-card: #fffdf9;
+  --bg-subtle: #efe7d8;
+  --bg-input: #fcfaf5;
+  --bg-hover: #e6dbc7;
+  --border: rgba(42, 34, 27, 0.12);
+  --border-strong: rgba(42, 34, 27, 0.22);
+  --border-active: rgba(153, 87, 12, 0.45);
+  --text-primary: #241e19;
+  --text-secondary: #584c41;
+  --text-muted: #65574a;
   --accent: #99570c;
   --accent-text: #854a09;
   --accent-solid: #99570c;
-  --accent-solid-hover: #7d4608;
+  --accent-solid-hover: #7c4507;
   --accent-ink: #fffaf2;
   --accent-2: #8c6d46;
-  --accent-soft: rgba(184, 108, 20, 0.09);
-  --ring-track: rgba(42, 36, 31, 0.09);
-  --ring-inner: rgba(42, 36, 31, 0.07);
-  --bead-off: rgba(42, 36, 31, 0.16);
-  --bead-guru-off: rgba(140, 109, 70, 0.48);
-  --surface-shadow: 0 1px 2px rgba(42, 36, 31, 0.04), 0 12px 32px -18px rgba(42, 36, 31, 0.08);
-  --ambient-1: rgba(217, 138, 43, 0.06);
+  --accent-soft: rgba(153, 87, 12, 0.10);
+  --ring-track: rgba(42, 34, 27, 0.10);
+  --ring-inner: rgba(42, 34, 27, 0.08);
+  --bead-off: rgba(42, 34, 27, 0.17);
+  --bead-guru-off: rgba(140, 109, 70, 0.54);
+  --surface-shadow: 0 1px 2px rgba(36, 30, 25, 0.05), 0 14px 36px -22px rgba(36, 30, 25, 0.12);
+  --ambient-1: rgba(217, 138, 43, 0.07);
   --ambient-2: rgba(140, 109, 70, 0.05);
+  --danger: #b42318;
+  --danger-soft: rgba(180, 35, 24, 0.09);
 }
 
-/* 2. Midnight — Deep Sandalwood-Night (Default) */
+/* 2. Midnight — Deep Sandalwood Night (Default) */
 [data-theme="midnight"] {
-  --bg-base: #15120f;
-  --bg-card: #1d1814;
-  --bg-subtle: #251f1a;
-  --bg-input: #14110e;
-  --bg-hover: #2d261f;
-  --border: rgba(255, 244, 224, 0.09);
-  --border-strong: rgba(255, 244, 224, 0.16);
-  --border-active: rgba(217, 138, 43, 0.42);
-  --text-primary: #f3ece2;
-  --text-secondary: #a89b8b;
-  --text-muted: #9a8d7e;
+  --bg-base: #14110e;
+  --bg-card: #1c1713;
+  --bg-subtle: #241e19;
+  --bg-input: #13100d;
+  --bg-hover: #2d251e;
+  --border: rgba(255, 244, 224, 0.10);
+  --border-strong: rgba(255, 244, 224, 0.18);
+  --border-active: rgba(217, 138, 43, 0.45);
+  --text-primary: #f4ede3;
+  --text-secondary: #b7aa99;
+  --text-muted: #9f9181;
   --accent: #d98a2b;
-  --accent-text: #e29d47;
+  --accent-text: #e6a452;
   --accent-solid: #d98a2b;
-  --accent-solid-hover: #c97d22;
-  --accent-ink: #18130e;
-  --accent-2: #a88e6d;
-  --accent-soft: rgba(217, 138, 43, 0.12);
-  --ring-track: rgba(255, 244, 224, 0.08);
-  --ring-inner: rgba(255, 244, 224, 0.06);
-  --bead-off: rgba(255, 244, 224, 0.16);
-  --bead-guru-off: rgba(217, 138, 43, 0.42);
-  --surface-shadow: 0 1px 0 rgba(255, 244, 224, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.55);
-  --ambient-1: rgba(217, 138, 43, 0.055);
+  --accent-solid-hover: #c57a20;
+  --accent-ink: #17120d;
+  --accent-2: #b39874;
+  --accent-soft: rgba(217, 138, 43, 0.13);
+  --ring-track: rgba(255, 244, 224, 0.09);
+  --ring-inner: rgba(255, 244, 224, 0.07);
+  --bead-off: rgba(255, 244, 224, 0.18);
+  --bead-guru-off: rgba(217, 138, 43, 0.48);
+  --surface-shadow: 0 1px 0 rgba(255, 244, 224, 0.03) inset, 0 20px 44px -26px rgba(0, 0, 0, 0.6);
+  --ambient-1: rgba(217, 138, 43, 0.06);
   --ambient-2: rgba(168, 142, 109, 0.035);
+  --danger: #f06a5c;
+  --danger-soft: rgba(240, 106, 92, 0.12);
 }
 
-/* 3. Emerald — Calm Tulsi & Ashram Forest */
+/* 3. Emerald — Quiet Tulsi Forest */
 [data-theme="emerald"] {
-  --bg-base: #101613;
-  --bg-card: #161f1a;
-  --bg-subtle: #1e2923;
-  --bg-input: #0e1411;
-  --bg-hover: #25332b;
-  --border: rgba(232, 242, 234, 0.09);
-  --border-strong: rgba(232, 242, 234, 0.16);
-  --border-active: rgba(104, 174, 136, 0.44);
-  --text-primary: #edf2ee;
-  --text-secondary: #a1b2a5;
-  --text-muted: #849688;
+  --bg-base: #0f1512;
+  --bg-card: #151e19;
+  --bg-subtle: #1d2822;
+  --bg-input: #0d1310;
+  --bg-hover: #24322a;
+  --border: rgba(232, 242, 234, 0.10);
+  --border-strong: rgba(232, 242, 234, 0.18);
+  --border-active: rgba(104, 174, 136, 0.46);
+  --text-primary: #eef4ef;
+  --text-secondary: #aec0b2;
+  --text-muted: #8fa394;
   --accent: #68ae88;
-  --accent-text: #82c4a0;
+  --accent-text: #86caa4;
   --accent-solid: #68ae88;
-  --accent-solid-hover: #589c77;
-  --accent-ink: #0e1612;
-  --accent-2: #c99d55;
-  --accent-soft: rgba(104, 174, 136, 0.13);
-  --ring-track: rgba(232, 242, 234, 0.08);
-  --ring-inner: rgba(232, 242, 234, 0.06);
-  --bead-off: rgba(232, 242, 234, 0.17);
-  --bead-guru-off: rgba(201, 157, 85, 0.50);
-  --surface-shadow: 0 1px 0 rgba(232, 242, 234, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.55);
-  --ambient-1: rgba(104, 174, 136, 0.055);
-  --ambient-2: rgba(201, 157, 85, 0.03);
+  --accent-solid-hover: #569b75;
+  --accent-ink: #0d1511;
+  --accent-2: #cfa35c;
+  --accent-soft: rgba(104, 174, 136, 0.14);
+  --ring-track: rgba(232, 242, 234, 0.09);
+  --ring-inner: rgba(232, 242, 234, 0.07);
+  --bead-off: rgba(232, 242, 234, 0.18);
+  --bead-guru-off: rgba(207, 163, 92, 0.54);
+  --surface-shadow: 0 1px 0 rgba(232, 242, 234, 0.03) inset, 0 20px 44px -26px rgba(0, 0, 0, 0.6);
+  --ambient-1: rgba(104, 174, 136, 0.06);
+  --ambient-2: rgba(207, 163, 92, 0.03);
+  --danger: #f06a5c;
+  --danger-soft: rgba(240, 106, 92, 0.12);
 }
 
 /* 4. AMOLED — Pure Quiet Obsidian */
 [data-theme="amoled"] {
   --bg-base: #000000;
-  --bg-card: #0c0a08;
-  --bg-subtle: #15120f;
-  --bg-input: #070605;
-  --bg-hover: #1e1a15;
-  --border: rgba(255, 244, 224, 0.10);
-  --border-strong: rgba(255, 244, 224, 0.18);
-  --border-active: rgba(217, 152, 66, 0.45);
-  --text-primary: #f2ebe1;
-  --text-secondary: #a39686;
-  --text-muted: #8a7d6f;
+  --bg-card: #0b0907;
+  --bg-subtle: #14110e;
+  --bg-input: #060504;
+  --bg-hover: #1d1914;
+  --border: rgba(255, 244, 224, 0.11);
+  --border-strong: rgba(255, 244, 224, 0.20);
+  --border-active: rgba(217, 152, 66, 0.48);
+  --text-primary: #f3ece2;
+  --text-secondary: #b0a291;
+  --text-muted: #938677;
   --accent: #d99842;
-  --accent-text: #e3ab5e;
+  --accent-text: #e6b064;
   --accent-solid: #d99842;
-  --accent-solid-hover: #c78834;
-  --accent-ink: #0f0c09;
-  --accent-2: #a0835c;
-  --accent-soft: rgba(217, 152, 66, 0.12);
-  --ring-track: rgba(255, 244, 224, 0.09);
-  --ring-inner: rgba(255, 244, 224, 0.06);
-  --bead-off: rgba(255, 244, 224, 0.17);
-  --bead-guru-off: rgba(217, 152, 66, 0.44);
+  --accent-solid-hover: #c58632;
+  --accent-ink: #0d0a07;
+  --accent-2: #a88a63;
+  --accent-soft: rgba(217, 152, 66, 0.13);
+  --ring-track: rgba(255, 244, 224, 0.10);
+  --ring-inner: rgba(255, 244, 224, 0.07);
+  --bead-off: rgba(255, 244, 224, 0.18);
+  --bead-guru-off: rgba(217, 152, 66, 0.48);
   --surface-shadow: none;
   --ambient-1: transparent;
   --ambient-2: transparent;
+  --danger: #f06a5c;
+  --danger-soft: rgba(240, 106, 92, 0.12);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html,
@@ -135,12 +151,18 @@ body {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   overscroll-behavior-y: contain;
-  transition: background-color 0.28s ease, color 0.28s ease;
+  transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text-primary);
 }
 
 .font-devanagari {
   font-family: var(--font-devanagari);
-  line-height: 1.85;
+  line-height: 1.8;
+  text-rendering: optimizeLegibility;
 }
 
 .font-display {
@@ -152,14 +174,49 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle serene breath on increment (no neon glow) */
+/* Tactile micro-interactions (120-180ms) */
+.nj-btn-primary {
+  min-height: 48px;
+  background-color: var(--accent-solid);
+  color: var(--accent-ink);
+  transition: background-color 140ms ease-out, transform 120ms ease-out, opacity 140ms ease-out;
+}
+.nj-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-solid-hover);
+}
+.nj-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.nj-btn-secondary {
+  min-height: 48px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 120ms ease-out;
+}
+.nj-btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+.nj-btn-secondary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.nj-icon-btn {
+  min-height: 36px;
+  min-width: 36px;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+}
+
+/* Serene breath animation on chant increment */
 @keyframes mantraBreath {
   0% {
     transform: scale(1);
     opacity: 1;
   }
   40% {
-    transform: scale(1.022);
+    transform: scale(1.02);
     opacity: 0.92;
   }
   100% {
@@ -168,28 +225,28 @@ body {
   }
 }
 
-/* Quiet single-hairline ripple around the mala ring */
 @keyframes malaRipple {
   0% {
     transform: scale(0.96);
     opacity: 0.34;
   }
   100% {
-    transform: scale(1.08);
+    transform: scale(1.07);
     opacity: 0;
   }
 }
 
 .animate-mantra-pulse {
-  animation: mantraBreath 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: mantraBreath 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .animate-mala-ripple {
-  animation: malaRipple 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: malaRipple 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Dignified focus rings */
+/* Accessible focus rings */
 button:focus-visible,
+a:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -204,7 +261,13 @@ input[type="number"] {
   -moz-appearance: textfield;
 }
 
-/* Quiet slim scrollbar */
+/* Range slider styling */
+input[type="range"].nj-slider {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Slim scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -224,21 +287,21 @@ input[type="number"] {
   scrollbar-width: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-mantra-pulse,
-  .animate-mala-ripple {
-    animation: none !important;
-  }
+/* Focus Mode dimming polish */
+.nj-focus-stage {
+  min-height: calc(100dvh - 4rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
-.font-mono, [data-timer], .tabular-nums { font-variant-numeric: tabular-nums; }
-body { padding-bottom: env(safe-area-inset-bottom); }
-
-/* === Naam Jap Studio: Sanctuary Polish (Safe Drop-In) === */
-::selection { background: rgba(153, 87, 12, 0.22); color: inherit; }
-.font-devanagari { line-height: 1.75; text-rendering: optimizeLegibility; }
-time, [class*="timer"], [class*="mono"] { font-variant-numeric: tabular-nums; }
-button, [role="button"] { min-height: 44px; touch-action: manipulation; transition: transform 180ms ease, box-shadow 220ms ease, border-color 180ms ease; }
-button:active, [role="button"]:active { transform: scale(0.98); }
-:focus-visible { outline: 2px solid var(--accent, #99570c); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .animate-mala-ripple, .animate-mantra-pulse, button, [role="button"] { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
