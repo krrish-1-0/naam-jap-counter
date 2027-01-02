@@ -76,3 +76,5 @@ body {
 @media print {
   .studio-hub-pill, .skip-to-content { display: none !important; }
 }
+
+@media print { .ux-cmd-trigger, .ux-scroll-progress { display: none !important; } }
