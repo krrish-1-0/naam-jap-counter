@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://naam-jap-counter.vercel.app/sitemap.xml

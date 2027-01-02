@@ -305,3 +305,31 @@ input[type="range"].nj-slider {
     scroll-behavior: auto !important;
   }
 }
+
+/* === 2027 Studio Redesign: Sacred Vrindavan Sandalwood & Antique Brass === */
+[data-theme="midnight"] {
+  --bg-base: #100e16;
+  --bg-card: #181522;
+  --bg-subtle: #211d2e;
+  --bg-input: #13101a;
+  --text-primary: #f7f1e8;
+  --text-secondary: #c2b6a8;
+  --accent: #f59e0b;
+  --accent-text: #fbbf24;
+  --accent-solid: #d97706;
+  --accent-solid-hover: #b45309;
+}
+[data-theme="saffron"] {
+  --bg-base: #faf6ee;
+  --bg-card: #fffdf9;
+  --bg-subtle: #f1e9da;
+  --text-primary: #231914;
+  --text-secondary: #57493d;
+  --accent: #b45309;
+  --accent-text: #92400e;
+  --accent-solid: #b45309;
+  --accent-solid-hover: #92400e;
+}
+button, [role="button"] { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
