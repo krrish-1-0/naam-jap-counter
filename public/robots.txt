@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://naam-jap-counter-5osd0slnz-krrishkaptan-7385s-projects.vercel.app/sitemap.xml
