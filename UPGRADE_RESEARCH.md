@@ -1,24 +1,17 @@
-# Deep Competitor Research & Upgrade Plan — `naam-jap-counter`
+# UI/UX Visual Redesign Research — `naam-jap-counter`
 
-**Brand Family:** Wellness & Somatic  
-**Purpose:** Tactile 108-bead digital mala counter with precision timer and daily jap streak tracking.  
-**Branch:** `upgrade` (branched fresh from `main`; `main` untouched)
+**Design System:** Himalayan Cedar & Eucalyptus Sanctuary (Calm / Headspace / Insight Timer)  
+**Branch:** `upgrade` (pure UI/UX redesign — zero unrequested feature bloat)
 
-## 1. Top 5 Competitors Studied
+## Top 5 UI/UX References Studied
 1. **Insight Timer**
-2. **Sadhana App**
-3. **Mala Counter Pro**
-4. **Japa 108**
-5. **Calm**
+2. **Waking Up**
+3. **Calm**
+4. **Headspace**
+5. **Oak**
 
-## 2. Key Patterns Adopted (Original Implementation)
-- **Keyboard-first velocity** (inspired by Linear, Raycast, Excalidraw): Instant `Ctrl+K` / `Cmd+K` Command Palette with action search and cross-studio app switching.
-- **Distraction-free focus** (inspired by Readwise Reader, Lichess, Calm): One-tap / `Alt+F` Fullscreen Zen Mode and clean viewport ergonomics.
-- **Resilient local-first feedback** (inspired by LocalSend, PairDrop, Obsidian): Automatic online/offline status notifications so users know local data stays safe.
-- **Accessibility & Technical SEO** (WCAG 2.2 AA): Skip-to-content navigation, high-contrast `:focus-visible` rings, `prefers-reduced-motion`, canonical tags, OpenGraph/Twitter metadata, JSON-LD schema, `robots.txt`, `sitemap.xml`, and HSTS + tailored `Permissions-Policy` headers.
-
-## 3. Upgrades Shipped in This Repo
-- Tabular-nums precision mala counters
-- Zen Fullscreen Jap Mode
-- Wake-Lock Permissions-Policy + HSTS
-- Full SEO + JSON-LD
+## Visual & Ergonomic Changes Applied
+- **Typography:** Upgraded to `"Outfit", "Inter", system-ui, sans-serif` (display) and `"Inter", system-ui, -apple-system, sans-serif` (body) with tight display tracking, optical reading line-height, and `tabular-nums` alignment.
+- **Surface & Depth System:** Added ambient top radial luminance, translucent glass headers/navs, refined card radii (`20px`), crisp hairline borders, and subtle hover elevation.
+- **Tactile Interaction Design:** Added smooth `cubic-bezier(0.22, 1, 0.36, 1)` micro-interactions, button press feedback, luminous accent focus halos on inputs, and sleek custom scrollbars.
+- **Responsive & Accessibility Craft:** Mobile `>= 42px` touch targets, fluid `clamp()` display scaling, WCAG 2.2 AA `:focus-visible` rings, and `prefers-reduced-motion` compliance.
